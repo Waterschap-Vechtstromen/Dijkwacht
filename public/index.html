@@ -53,14 +53,116 @@
         <p class="concept">Door AI gegenereerd concept. De coördinator beslist.</p>
       </div>
 
+      <figure id="podium" class="podium">
+        <svg viewBox="0 0 800 250" role="img" aria-labelledby="profieltitel">
+          <title id="profieltitel">Schematische dwarsdoorsnede van een dijk bij hoogwater</title>
+          <defs>
+            <clipPath id="waterknip"><path d="M0 86 H298 L170 150 H0 Z"/></clipPath>
+            <clipPath id="slootknip"><path d="M659 160 H709 L700 170 H668 Z"/></clipPath>
+            <pattern id="zand" width="12" height="12" patternUnits="userSpaceOnUse">
+              <circle class="p-korrel" cx="3" cy="3" r="1"/>
+              <circle class="p-korrel" cx="9" cy="9" r="1"/>
+            </pattern>
+          </defs>
+
+          <rect class="p-zand" x="0" y="176" width="800" height="74"/>
+          <rect x="0" y="176" width="800" height="74" fill="url(#zand)"/>
+          <path class="p-klei" d="M0 150 H170 L330 70 H430 L590 150 H650 L668 170 H700 L718 150 H800 V176 H0 Z"/>
+
+          <g clip-path="url(#waterknip)">
+            <path class="p-golf p-golf--achter" d="M-80 93 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V160 H-80 Z"/>
+            <path class="p-golf" d="M-80 97 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V160 H-80 Z"/>
+          </g>
+          <rect class="p-sloot" x="655" y="160" width="60" height="12" clip-path="url(#slootknip)"/>
+
+          <g class="mech" data-mech="piping">
+            <path class="stroom" d="M95 153 C 120 216, 260 222, 400 222 S 606 216, 622 156"/>
+            <path class="welzand" d="M608 150 q14 -10 28 0 Z"/>
+            <circle class="bel" cx="622" cy="144" r="2.4"/>
+            <circle class="bel bel--2" cx="617" cy="145" r="1.8"/>
+            <circle class="bel bel--3" cx="627" cy="145" r="2"/>
+          </g>
+          <g class="mech" data-mech="binnen">
+            <path class="schuifmassa" d="M400 70 H430 L590 150 H612 C 520 178, 420 140, 400 70 Z"/>
+            <path class="glijvlak" d="M400 70 C 420 140, 520 178, 612 150"/>
+          </g>
+          <g class="mech" data-mech="buiten">
+            <path class="schuifmassa schuifmassa--buiten" d="M360 70 H330 L170 150 H148 C 240 178, 340 140, 360 70 Z"/>
+            <path class="glijvlak" d="M360 70 C 340 140, 240 178, 148 150"/>
+          </g>
+          <g class="mech" data-mech="micro">
+            <path class="stroom stroom--dun" d="M290 97 C 380 100, 470 112, 548 129"/>
+            <circle class="druppel" cx="548" cy="127" r="2.6"/>
+            <circle class="druppel druppel--2" cx="548" cy="127" r="2.2"/>
+            <circle class="druppel druppel--3" cx="548" cy="127" r="2.4"/>
+          </g>
+          <g class="mech" data-mech="erosie">
+            <path class="hap" d="M256 107 L294 88 L288 104 Q272 114 256 107 Z"/>
+            <path class="klots" d="M226 92 q8 -8 16 0"/>
+            <path class="klots klots--2" d="M204 94 q8 -8 16 0"/>
+          </g>
+          <g class="mech" data-mech="overloop">
+            <path class="stroom stroom--over" d="M296 84 L330 66 H432 L596 148"/>
+          </g>
+          <g class="mech" data-mech="onderloops">
+            <rect class="kunstwerk" x="222" y="126" width="316" height="18"/>
+            <path class="stroom" d="M186 150 C 250 162, 510 162, 574 150"/>
+          </g>
+          <g class="mech" data-mech="kunstwerk">
+            <rect class="kunstwerk kunstwerk--faalt" x="222" y="126" width="316" height="18"/>
+          </g>
+          <g class="mech" data-mech="opbarsten">
+            <path class="bolling" d="M596 150 q27 -13 54 0"/>
+            <path class="opdruk" d="M606 206 V186 m-5 6 l5 -6 l5 6"/>
+            <path class="opdruk opdruk--2" d="M623 206 V186 m-5 6 l5 -6 l5 6"/>
+            <path class="opdruk opdruk--3" d="M640 206 V186 m-5 6 l5 -6 l5 6"/>
+          </g>
+
+          <g class="zones">
+            <path class="zone" data-zone="Voorland" pathLength="1" d="M4 150 H170"/>
+            <path class="zone" data-zone="Buitentalud" pathLength="1" d="M170 150 L330 70"/>
+            <path class="zone" data-zone="Buitenkruin|Kruin" pathLength="1" d="M330 70 H380"/>
+            <path class="zone" data-zone="Binnenkruin|Kruin" pathLength="1" d="M380 70 H430"/>
+            <path class="zone" data-zone="Binnentalud" pathLength="1" d="M430 70 L590 150"/>
+            <path class="zone" data-zone="Teen of berm" pathLength="1" d="M590 150 H650"/>
+            <path class="zone" data-zone="Sloot" pathLength="1" d="M650 150 L668 170 H700 L718 150"/>
+            <path class="zone" data-zone="Achterland" pathLength="1" d="M718 150 H796"/>
+          </g>
+
+          <line id="plekdraad" class="p-draad" x1="0" y1="0" x2="0" y2="0"/>
+          <g id="baken" class="baken">
+            <circle class="baken__ring" r="8"/>
+            <circle class="baken__ring baken__ring--2" r="8"/>
+            <circle class="baken__punt" r="4.5"/>
+          </g>
+          <text id="plekkaart" class="p-plek" text-anchor="middle"></text>
+
+          <text class="p-tekst" x="12" y="24">Buitendijks</text>
+          <text class="p-tekst" x="788" y="24" text-anchor="end">Binnendijks</text>
+          <text class="p-laag" x="12" y="170">deklaag</text>
+          <text class="p-laag" x="12" y="240">zandlaag</text>
+        </svg>
+        <figcaption>
+          <span id="podiumtekst">Schematische doorsnede van een dijk bij hoogwater. Na de beoordeling licht hier de plek van de schade op.</span>
+          <span id="podiumnoot" class="klein" hidden>Schematisch: dit is niet de dijk op de foto.</span>
+        </figcaption>
+      </figure>
+
       <div id="status" aria-live="polite">
         <p id="leeg" class="leeg">
           Na "Beoordeel" staat hier welk schadebeeld uit het handboek het best past, hoe ernstig het lijkt, welk
           faalmechanisme speelt, wat de dijkwacht moet nalopen en een conceptmelding om over te nemen.
         </p>
-        <p id="bezig" class="bezig" hidden>
-          De foto wordt bekeken. Dat duurt meestal 15 tot 40 seconden. <span id="teller"></span>
-        </p>
+        <div id="bezig" class="bezig" hidden>
+          <div class="kijker">
+            <img id="kijkerfoto" alt="">
+            <span class="kijker__band"></span>
+          </div>
+          <p class="bezig__tekst">
+            Claude bekijkt de foto en legt hem naast het handboek. Dat duurt meestal 15 tot 40 seconden.
+            <span id="teller"></span>
+          </p>
+        </div>
         <div id="mislukt" class="mislukt" hidden>
           <p id="misluktekst" class="fout"></p>
           <button id="opnieuw" class="knop knop--licht" type="button">Opnieuw proberen</button>
@@ -93,26 +195,6 @@
           </dl>
         </div>
         <p class="klein">De betrouwbaarheid is een eigen inschatting van het model, geen gemeten kans.</p>
-
-        <figure class="profiel">
-          <svg viewBox="0 0 600 124" role="img" aria-labelledby="profieltitel">
-            <title id="profieltitel">Dwarsdoorsnede van de dijk met de plek van de waarneming</title>
-            <path class="profiel__water" d="M0 62 H150 L92 90 H0 Z"/>
-            <path class="profiel__grond" d="M0 90 H92 L220 30 H310 L430 86 H480 L495 102 H520 L535 86 H600 V124 H0 Z"/>
-            <path class="profiel__sloot" d="M483 90 H532 L520 102 H495 Z"/>
-            <path class="zone" data-zone="Voorland" d="M4 90 H92"/>
-            <path class="zone" data-zone="Buitentalud" d="M92 90 L220 30"/>
-            <path class="zone" data-zone="Buitenkruin Kruin" d="M220 30 H265"/>
-            <path class="zone" data-zone="Binnenkruin Kruin" d="M265 30 H310"/>
-            <path class="zone" data-zone="Binnentalud" d="M310 30 L430 86"/>
-            <path class="zone" data-zone="Teen of berm" d="M430 86 H480"/>
-            <path class="zone" data-zone="Sloot" d="M480 86 L495 102 H520 L535 86"/>
-            <path class="zone" data-zone="Achterland" d="M535 86 H596"/>
-            <text class="profiel__zijde" x="4" y="118">waterzijde</text>
-            <text class="profiel__zijde" x="596" y="118" text-anchor="end">landzijde</text>
-          </svg>
-          <figcaption>Plek op het profiel: <strong id="plek"></strong></figcaption>
-        </figure>
 
         <dl class="rijen">
           <div><dt>Kenmerken</dt><dd><ul id="kenmerken"></ul></dd></div>

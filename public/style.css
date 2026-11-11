@@ -20,6 +20,9 @@
   --head: "Bahnschrift", "DIN Alternate", "DIN 2014", "Segoe UI", system-ui, sans-serif;
   --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --gap: clamp(1rem, 0.6rem + 1.4vw, 2rem);
+  --uit: cubic-bezier(0.25, 1, 0.5, 1);
+  --uit-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --stroom: oklch(50% 0.13 240);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -97,8 +100,9 @@ textarea { resize: vertical; }
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out;
 }
+.knop:active { transform: scale(0.97); }
 .knop:hover { background: var(--ink); color: var(--paper); }
 .knop--hoofd { background: var(--water); border-color: var(--water); color: var(--sheet); font-size: 1.1rem; padding: 0.7rem 1.6rem; justify-self: start; }
 .knop--hoofd:hover { background: var(--ink); border-color: var(--ink); }
@@ -137,7 +141,7 @@ textarea { resize: vertical; }
 
 .fotos { list-style: none; padding: 0; display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .fotos:empty { display: none; }
-.fotos li { position: relative; margin: 0; }
+.fotos li { position: relative; margin: 0; animation: rijs 320ms var(--uit) both; }
 .fotos img { display: block; width: 7rem; height: 5.25rem; object-fit: cover; border: 1px solid var(--line-strong); }
 .fotos button {
   position: absolute; top: 0.2rem; right: 0.2rem;
@@ -155,15 +159,22 @@ textarea { resize: vertical; }
   color: var(--grave);
 }
 .leeg { max-width: 38rem; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 0.9rem; }
-.bezig { border-top: 1px solid var(--line); padding-top: 0.9rem; }
-.bezig::before {
+.bezig { border-top: 1px solid var(--line); padding-top: 0.9rem; display: grid; gap: 0.8rem; }
+.bezig__tekst::before {
   content: "";
   display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.5rem;
   background: var(--water); border-radius: 50%;
   animation: puls 1.2s ease-in-out infinite;
 }
 @keyframes puls { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .bezig::before { animation: none; } }
+.kijker { position: relative; overflow: hidden; width: fit-content; max-width: 100%; background: var(--ink); border: 1px solid var(--ink); }
+.kijker img { display: block; max-width: 100%; max-height: 19rem; }
+.kijker__band {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 62%, oklch(78% 0.1 232 / 0.32) 96%, oklch(97% 0.03 232) 99.4%, transparent 100%);
+  animation: zoek 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes zoek { from { transform: translateX(-100%); } to { transform: translateX(38%); } }
 .mislukt { display: grid; gap: 0.6rem; justify-items: start; border-top: 1px solid var(--line); padding-top: 0.9rem; }
 
 .blad {
@@ -191,18 +202,116 @@ textarea { resize: vertical; }
 .ernst[data-ernst="zeer ernstig"] { border-color: var(--grave); background: var(--grave); color: var(--sheet); }
 .zeker { font-size: 1.6rem; font-weight: 600; line-height: 1; }
 .balk { display: block; width: 7rem; height: 0.35rem; background: var(--line); }
-.balk span { display: block; height: 100%; background: var(--ink); }
+.balk span { display: block; width: 100%; height: 100%; background: var(--ink); }
 
-/* Dike profile */
-.profiel { margin: 0; }
-.profiel svg { display: block; width: 100%; max-width: 40rem; height: auto; }
-.profiel__water { fill: var(--water-soft); }
-.profiel__grond { fill: var(--ground); }
-.profiel__sloot { fill: var(--water-soft); }
-.profiel__zijde { font: 600 11px var(--head); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--ink-soft); }
-.zone { fill: none; stroke: var(--line-strong); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.zone.is-plek { stroke: var(--grave); stroke-width: 7; }
-.profiel figcaption { font-size: 0.92rem; margin-top: 0.3rem; }
+/* The stage: a cross-section of a dike at high water. The water moves; after an assessment the place of the
+   damage lights up in the colour of its severity and the failure mechanism plays. */
+.podium {
+  --signaal: var(--water);
+  margin: 0 0 1.1rem;
+  background: linear-gradient(oklch(94% 0.028 232), var(--sheet) 60%);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--ink);
+}
+.podium[data-ernst="niet ernstig"] { --signaal: var(--mild); }
+.podium[data-ernst="ernstig"] { --signaal: var(--serious); }
+.podium[data-ernst="zeer ernstig"] { --signaal: var(--grave); }
+.podium svg { display: block; width: 100%; height: auto; }
+.podium figcaption { display: flex; justify-content: space-between; gap: 0.3rem 1.5rem; flex-wrap: wrap; padding: 0.55rem 0.9rem 0.7rem; font-size: 0.92rem; border-top: 1px solid var(--line); background: var(--sheet); }
+
+.p-zand { fill: oklch(92% 0.04 88); }
+.p-korrel { fill: oklch(74% 0.06 82); }
+.p-klei { fill: oklch(79% 0.055 112); }
+.p-golf { fill: oklch(62% 0.1 238); animation: golf 5s linear infinite; }
+.p-golf--achter { fill: oklch(77% 0.075 232); animation-duration: 8.5s; }
+.p-sloot { fill: oklch(70% 0.085 236); }
+@keyframes golf { from { transform: translateX(-40px); } to { transform: translateX(0); } }
+.p-tekst { font: 600 11px var(--head); letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-soft); }
+.p-laag { font: 10px var(--text); fill: oklch(42% 0.05 95); }
+
+/* The surface of the dike draws itself from the water side to the land side when the page opens. */
+.zone {
+  fill: none;
+  stroke: oklch(50% 0.12 142);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: teken 520ms var(--uit) both;
+  animation-delay: calc(var(--n) * 120ms + 150ms);
+  transition: stroke 450ms var(--uit), stroke-width 450ms var(--uit);
+}
+.zones .zone:nth-child(1) { --n: 0; }
+.zones .zone:nth-child(2) { --n: 1; }
+.zones .zone:nth-child(3) { --n: 2; }
+.zones .zone:nth-child(4) { --n: 3; }
+.zones .zone:nth-child(5) { --n: 4; }
+.zones .zone:nth-child(6) { --n: 5; }
+.zones .zone:nth-child(7) { --n: 6; }
+.zones .zone:nth-child(8) { --n: 7; }
+@keyframes teken { from { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+.zone.is-plek { stroke: var(--signaal); stroke-width: 10; }
+
+.baken, .p-draad, .p-plek { opacity: 0; transition: opacity 350ms var(--uit) 300ms; }
+.podium.is-live .is-aan { opacity: 1; }
+.baken__punt { fill: var(--signaal); stroke: var(--sheet); stroke-width: 2; }
+.baken__ring {
+  fill: none; stroke: var(--signaal); stroke-width: 2;
+  transform-box: fill-box; transform-origin: center;
+  animation: ping 2.6s var(--uit) infinite;
+}
+.baken__ring--2 { animation-delay: 1.3s; }
+@keyframes ping { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(3.4); opacity: 0; } }
+.p-draad { stroke: var(--ink); stroke-width: 1; }
+.p-plek {
+  font: 700 12.5px var(--head); letter-spacing: 0.09em; text-transform: uppercase; fill: var(--ink);
+  paint-order: stroke; stroke: oklch(96% 0.02 232); stroke-width: 5px; stroke-linejoin: round;
+}
+
+/* Failure mechanisms: one group per mechanism, shown when the assessment names it. */
+.mech { display: none; }
+.mech.is-actief { display: block; animation: verschijn 700ms var(--uit) 550ms both; }
+@keyframes verschijn { from { opacity: 0; } }
+.stroom { fill: none; stroke: var(--stroom); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 9; animation: stroom 850ms linear infinite; }
+.stroom--dun { stroke-width: 2; }
+.stroom--over { stroke-width: 5; }
+@keyframes stroom { to { stroke-dashoffset: -18; } }
+.welzand { fill: oklch(88% 0.075 88); stroke: oklch(55% 0.08 80); stroke-width: 1; }
+.bel { fill: var(--stroom); transform-box: fill-box; transform-origin: center; animation: bel 1.6s ease-out infinite; }
+.bel--2 { animation-delay: 0.55s; }
+.bel--3 { animation-delay: 1.05s; }
+@keyframes bel { from { transform: translateY(2px) scale(0.6); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-17px) scale(1.25); opacity: 0; } }
+.glijvlak { fill: none; stroke: var(--signaal); stroke-width: 2.5; stroke-dasharray: 7 6; stroke-linecap: round; }
+.schuifmassa { fill: color-mix(in oklch, var(--signaal) 26%, transparent); animation: schuif 3s ease-in-out infinite alternate; }
+.schuifmassa--buiten { animation-name: schuif-buiten; }
+@keyframes schuif { to { transform: translate(6px, 4px); } }
+@keyframes schuif-buiten { to { transform: translate(-6px, 4px); } }
+.druppel { fill: var(--stroom); animation: druppel 1.8s ease-in infinite; }
+.druppel--2 { animation-delay: 0.6s; }
+.druppel--3 { animation-delay: 1.2s; }
+@keyframes druppel { from { transform: translate(0, 0); opacity: 0; } 18% { opacity: 1; } to { transform: translate(40px, 20px); opacity: 0; } }
+.hap { fill: oklch(70% 0.085 236); stroke: var(--signaal); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.klots { fill: none; stroke: oklch(97% 0.02 232); stroke-width: 2.5; stroke-linecap: round; animation: klots 1.9s ease-in infinite; }
+.klots--2 { animation-delay: 0.9s; }
+@keyframes klots { from { transform: translateX(-20px); opacity: 0; } 35% { opacity: 1; } to { transform: translateX(12px); opacity: 0; } }
+.kunstwerk { fill: oklch(90% 0.012 240); stroke: var(--ink); stroke-width: 1.5; }
+.kunstwerk--faalt { stroke: var(--signaal); stroke-width: 3; animation: knipper 1.3s ease-in-out infinite alternate; }
+@keyframes knipper { to { opacity: 0.45; } }
+.bolling { fill: oklch(79% 0.055 112); stroke: var(--signaal); stroke-width: 3; stroke-linecap: round; }
+.opdruk { fill: none; stroke: var(--signaal); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; animation: opdruk 1.1s ease-in-out infinite alternate; }
+.opdruk--2 { animation-delay: 0.25s; }
+.opdruk--3 { animation-delay: 0.5s; }
+@keyframes opdruk { to { transform: translateY(-7px); } }
+
+/* A new assessment arrives: the parts of the sheet rise in one after another, the severity is stamped on. */
+@keyframes rijs { from { opacity: 0; transform: translateY(12px); } }
+.blad.is-nieuw > :not(.rijen), .blad.is-nieuw .rijen > div {
+  animation: rijs 540ms var(--uit) both;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+.blad.is-nieuw .ernst { animation: stempel 420ms var(--uit-expo) 420ms both; }
+@keyframes stempel { from { opacity: 0; transform: scale(1.4) rotate(-4deg); } }
+.balk span { transform-origin: left center; transform: scaleX(var(--deel, 0)); transition: transform 1000ms var(--uit); }
 
 /* Rows of the sheet: label on the left, content on the right, like the paper form */
 .rijen { margin: 0; border-top: 1px solid var(--line); }
@@ -236,3 +345,9 @@ th, td { text-align: left; padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px
 td:nth-child(1), td:nth-child(5) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .voet { margin-top: calc(var(--gap) * 2); font-size: 0.85rem; color: var(--ink-soft); max-width: 50rem; }
+
+/* No motion for who asked for none: everything stands in its end state, and what only exists as motion is hidden. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+  .kijker__band, .baken__ring, .bel, .druppel, .klots { display: none; }
+}

@@ -1,6 +1,8 @@
 // The screen of the pilot: photos in, an assessment out, and a log of the coordinator's verdicts.
 // Everything the model wrote is put on the page as text (textContent), never as HTML.
 
+import { mechanismKey, zoneLit } from "./profiel.js";
+
 const MAX_PHOTOS = 3;
 /** Longest side of a photo that goes to the server, in pixels. */
 const MAX_SIDE = 1600;
@@ -153,6 +155,97 @@ function draftReport(answer, pole) {
   ].join("\n");
 }
 
+const STAGE_IDLE = "Schematische doorsnede van een dijk bij hoogwater. Na de beoordeling licht hier de plek van de schade op.";
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The stage back to a dike without a finding: no lit stretch, no beacon, no failure mechanism. */
+function resetStage() {
+  const stage = $("podium");
+  stage.classList.remove("is-live");
+  delete stage.dataset.ernst;
+  for (const zone of stage.querySelectorAll(".zone")) zone.classList.remove("is-plek");
+  for (const part of stage.querySelectorAll(".is-aan, .is-actief")) part.classList.remove("is-aan", "is-actief");
+  $("podiumtekst").textContent = STAGE_IDLE;
+  $("podiumnoot").hidden = true;
+}
+
+/** The point halfway along the lit stretches of the profile, in the coordinates of the drawing. */
+function middleOf(zones) {
+  const lengths = zones.map((zone) => zone.getTotalLength());
+  let rest = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [index, zone] of zones.entries()) {
+    if (rest <= lengths[index]) return zone.getPointAtLength(rest);
+    rest -= lengths[index];
+  }
+  return zones.at(-1).getPointAtLength(lengths.at(-1));
+}
+
+/** Shows the assessment on the stage: the place lights up in the colour of the severity, the failure mechanism plays. */
+function showOnStage(answer) {
+  const stage = $("podium");
+  const place = answer.conceptmelding.locatie_op_profiel;
+  stage.dataset.ernst = answer.ernst;
+
+  const lit = [...stage.querySelectorAll(".zone")].filter((zone) => zone.classList.toggle("is-plek", zoneLit(zone.dataset.zone, place)));
+  if (lit.length > 0) {
+    const point = middleOf(lit);
+    const labelX = Math.min(720, Math.max(80, point.x));
+    $("baken").setAttribute("transform", `translate(${point.x} ${point.y})`);
+    $("plekkaart").setAttribute("x", labelX);
+    $("plekkaart").setAttribute("y", 46);
+    $("plekkaart").textContent = place;
+    const wire = $("plekdraad");
+    wire.setAttribute("x1", labelX);
+    wire.setAttribute("y1", 52);
+    wire.setAttribute("x2", point.x);
+    wire.setAttribute("y2", Math.max(54, point.y - 13));
+    for (const id of ["baken", "plekkaart", "plekdraad"]) $(id).classList.add("is-aan");
+  }
+
+  const key = mechanismKey(answer.faalmechanisme);
+  for (const group of stage.querySelectorAll(".mech")) group.classList.toggle("is-actief", group.dataset.mech === key);
+
+  $("podiumtekst").textContent = `Plek op het profiel: ${place}. Faalmechanisme: ${answer.faalmechanisme}.`;
+  $("podiumnoot").hidden = false;
+  stage.classList.add("is-live");
+}
+
+/** Counts the confidence up to its value while the bar fills; at once for who asked for no motion. */
+function showConfidence(value) {
+  const number = $("zeker");
+  const bar = $("zekerbalk");
+  if (calm()) {
+    number.textContent = `${value}%`;
+    bar.style.setProperty("--deel", value / 100);
+    return;
+  }
+  bar.style.setProperty("--deel", 0);
+  const started = performance.now();
+  const DURATION = 1000;
+  const step = (now) => {
+    const progress = Math.min(1, (now - started) / DURATION);
+    number.textContent = `${Math.round(value * (1 - (1 - progress) ** 4))}%`;
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame((now) => {
+    bar.style.setProperty("--deel", value / 100);
+    step(now);
+  });
+}
+
+/** Lets the parts of the sheet come in one after another. */
+function reveal() {
+  const sheet = $("blad");
+  let order = 0;
+  for (const part of sheet.children) {
+    const rows = part.classList.contains("rijen") ? part.children : [part];
+    for (const row of rows) row.style.setProperty("--i", order++);
+  }
+  sheet.classList.remove("is-nieuw");
+  void sheet.offsetWidth; // restart the animation for a second assessment
+  sheet.classList.add("is-nieuw");
+}
+
 function renderAnswer(result, pole) {
   const answer = result.beoordeling;
   $("nep").hidden = !result.nep;
@@ -162,14 +255,7 @@ function renderAnswer(result, pole) {
     : "";
   $("ernst").textContent = answer.ernst;
   $("ernst").dataset.ernst = answer.ernst;
-  $("zeker").textContent = `${answer.betrouwbaarheid}%`;
-  $("zekerbalk").style.width = `${answer.betrouwbaarheid}%`;
-
-  const place = answer.conceptmelding.locatie_op_profiel;
-  $("plek").textContent = place;
-  for (const zone of document.querySelectorAll(".zone")) {
-    zone.classList.toggle("is-plek", zone.dataset.zone.split(" ").some((name) => place.startsWith(name)) || zone.dataset.zone === place);
-  }
+  showOnStage(answer);
 
   fillList("kenmerken", answer.kenmerken, "Geen kenmerken genoemd.");
   $("ernsttekst").textContent = answer.ernst_toelichting;
@@ -191,7 +277,10 @@ function renderAnswer(result, pole) {
   $("notitie").value = "";
   $("bewaard").textContent = "";
   $("blad").hidden = false;
-  $("schadebeeld").focus();
+  reveal();
+  showConfidence(answer.betrouwbaarheid);
+  $("schadebeeld").focus({ preventScroll: true });
+  $("podium").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest" });
 }
 
 function logEntry(result, pole, photoCount) {
@@ -233,6 +322,8 @@ async function assess() {
   const started = Date.now();
   $("beoordeel").disabled = true;
   $("blad").hidden = true;
+  resetStage();
+  $("kijkerfoto").src = state.photos[0].url;
   show("bezig");
   $("teller").textContent = "";
   state.timer = setInterval(() => {

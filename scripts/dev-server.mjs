@@ -24,6 +24,8 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname === "/api/beoordeel" && req.method === "POST") {
     const request = new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: await body(req) });
+    // The fake model answers at once. WACHT_MS=5000 npm run dev shows the waiting state as it will look with the real model.
+    if (process.env.WACHT_MS) await new Promise((resolve) => setTimeout(resolve, Number(process.env.WACHT_MS)));
     const response = await handleAssess(request, { env: process.env, makeClient });
     res.writeHead(response.status, { ...securityHeaders, ...Object.fromEntries(response.headers) });
     res.end(Buffer.from(await response.arrayBuffer()));
