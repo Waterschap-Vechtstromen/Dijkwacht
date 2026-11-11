@@ -31,5 +31,5 @@ betrouwbaarheid, conceptmelding en vragen aan de dijkwacht.
 
 ## Bijwerken
 
-`projectinstructies.md` wordt gemaakt door `npm run kennis`, uit `kennis/instructies.md` en de lijsten in
+`projectinstructies.md` wordt gemaakt door `npm run kennis`, uit `kennis/instructies.md`, `kennis/noodmaatregelen.md` en de lijsten in
 `lib/schema.js`. Verander je de instructies, draai dan `npm run kennis` en plak de nieuwe tekst in het project.

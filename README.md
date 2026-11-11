@@ -60,6 +60,7 @@ sleutel in `.env.local` (kopieer `.env.example`) beoordeelt Claude echt.
 | `kennis/instructies.md` | Hoe het model beoordeelt. Hier stel je bij als de proef tegenvalt. |
 | `kennis/handboek.md` | Tekst per schadebeeld, gemaakt door `python scripts/kennis-uit-pdf.py "STOWA 2018-20.pdf"` (PyMuPDF). |
 | `kennis/formulier.md` | De twee voorbeeldformulieren uit het handboek. |
+| `kennis/noodmaatregelen.md` | Welke noodmaatregel bij welk schadebeeld past, met de hand samengevat uit de Wiki Noodmaatregelen (wikinoodmaatregelen.nl). Het handboek zegt dat zelf niet. |
 
 Na elke wijziging: `npm run kennis`. Dat bakt de drie bestanden in `lib/kennis.generated.js` (wat de app gebruikt)
 en maakt `claude-project/projectinstructies.md` (voor het vangnet). De namen van de schadebeelden staan ook in

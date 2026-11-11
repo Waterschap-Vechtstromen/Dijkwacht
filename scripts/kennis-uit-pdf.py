@@ -142,7 +142,7 @@ def main() -> None:
     out += render(
         doc, MEASURES, "Noodmaatregelen en monitoring",
         "Het handboek beschrijft hier wat een dijkwacht ziet als een noodmaatregel die er al ligt niet meer werkt. "
-        "Het zegt niet welke maatregel bij welk schadebeeld hoort.",
+        "Het zegt niet welke maatregel bij welk schadebeeld hoort; dat staat in de volgende sectie, uit de Wiki Noodmaatregelen.",
     )
     target = Path(__file__).resolve().parent.parent / "kennis" / "handboek.md"
     target.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")

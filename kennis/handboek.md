@@ -199,7 +199,7 @@ De 27 schadebeelden die een dijkwacht kan waarnemen, in de indeling van het hand
 
 ## Noodmaatregelen en monitoring
 
-Het handboek beschrijft hier wat een dijkwacht ziet als een noodmaatregel die er al ligt niet meer werkt. Het zegt niet welke maatregel bij welk schadebeeld hoort.
+Het handboek beschrijft hier wat een dijkwacht ziet als een noodmaatregel die er al ligt niet meer werkt. Het zegt niet welke maatregel bij welk schadebeeld hoort; dat staat in de volgende sectie, uit de Wiki Noodmaatregelen.
 
 ### Waterstand verhogende maatregel
 - Categorie: Belasting beperken. Handboek p. 68-69.

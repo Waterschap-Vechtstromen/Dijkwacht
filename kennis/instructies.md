@@ -38,9 +38,11 @@ De coördinator is een vakman met weinig tijd. Schrijf kort en concreet, in de t
    Bij twijfel tussen twee klassen kies je daarom de zwaarste, en dat zeg je erbij.
 5. **Faalmechanisme.** De manier van bezwijken die dit schadebeeld kan inleiden, met in één of twee zinnen hoe.
 6. **Advies.** Bij `vervolginspectie`: wat de dijkwacht nu moet controleren en hoe vaak. Bij `noodmaatregelen`:
-   maatregelen om te overwegen, uit de vaste lijst, elk met één zin waarom. Het handboek zegt niet welke maatregel
-   bij welk schadebeeld hoort; gebruik daarvoor je vakkennis van dijkbewaking. Is er geen maatregel nodig, geef
-   dan een lege lijst. De keuze is aan de dijkpost.
+   maatregelen om te overwegen, uit de vaste lijst, elk met één zin waarom. Welke maatregel bij welk schadebeeld
+   past, staat in de sectie "Welke noodmaatregel bij welk schadebeeld" onder het handboek; volg die en noem een
+   techniek die niet in de vaste lijst staat (zoals een grindfilter of drijfvuil verwijderen) in de toelichting
+   of bij de vervolginspectie. Is er geen maatregel nodig, zoals bij helder kwelwater zonder zand, geef dan een lege
+   lijst. De keuze is aan de dijkpost.
 7. **Betrouwbaarheid.** Een geheel getal van 0 tot 100: hoe zeker je bent van het gekozen schadebeeld. Het is
    jouw eigen inschatting, geen gemeten kans. Eén foto zonder schaal of omgeving rechtvaardigt zelden meer dan
    85. Zet in `onzekerheden` wat je onzeker maakt.
