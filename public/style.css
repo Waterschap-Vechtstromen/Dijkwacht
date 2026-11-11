@@ -26,7 +26,9 @@
 [hidden] { display: none !important; }
 
 body {
-  margin: 0;
+  /* On a wide monitor the sheet keeps the width of a laptop screen, so the lines stay readable. */
+  max-width: 92rem;
+  margin: 0 auto;
   background: var(--paper);
   color: var(--ink);
   font: 1rem/1.5 var(--text);
