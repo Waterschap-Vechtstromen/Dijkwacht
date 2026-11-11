@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dijkwacht – eerste beoordeling</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="kop">
+    <div>
+      <p class="kop__merk">Dijkwacht · pilot</p>
+      <h1>Eerste beoordeling van een melding</h1>
+    </div>
+    <label class="code">
+      <span>Toegangscode</span>
+      <input id="code" type="password" autocomplete="off" spellcheck="false">
+    </label>
+  </header>
+
+  <main class="werkblad">
+    <form id="invoer" class="invoer" novalidate>
+      <h2>Melding</h2>
+
+      <div id="vak" class="vak">
+        <p class="vak__tekst"><strong>Sleep hier de foto's</strong>, plak ze met Ctrl+V, of</p>
+        <label class="knop knop--licht" for="bestanden">Kies foto's</label>
+        <input id="bestanden" class="onzichtbaar" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <p class="vak__hulp">Hoogstens 3 foto's van dezelfde waarneming.</p>
+      </div>
+      <ul id="fotos" class="fotos" aria-label="Gekozen foto's"></ul>
+
+      <label class="veld">
+        <span>Tekst van de melding <em>(als die er is)</em></span>
+        <textarea id="melding" rows="4" maxlength="4000" placeholder="Wat de dijkwacht erbij schreef"></textarea>
+      </label>
+      <label class="veld veld--kort">
+        <span>Dijkpaal <em>(als die bekend is)</em></span>
+        <input id="dijkpaal" type="text" maxlength="100" autocomplete="off">
+      </label>
+
+      <p id="invoerfout" class="fout" role="alert" hidden></p>
+      <button id="beoordeel" class="knop knop--hoofd" type="submit">Beoordeel</button>
+      <p class="klein">De foto's gaan naar Claude (Anthropic) en worden hier niet bewaard.</p>
+    </form>
+
+    <section class="uitkomst" aria-labelledby="uitkomstkop">
+      <div class="uitkomst__kop">
+        <h2 id="uitkomstkop">Beoordeling</h2>
+        <p class="concept">Door AI gegenereerd concept. De coördinator beslist.</p>
+      </div>
+
+      <div id="status" aria-live="polite">
+        <p id="leeg" class="leeg">
+          Na "Beoordeel" staat hier welk schadebeeld uit het handboek het best past, hoe ernstig het lijkt, welk
+          faalmechanisme speelt, wat de dijkwacht moet nalopen en een conceptmelding om over te nemen.
+        </p>
+        <p id="bezig" class="bezig" hidden>
+          De foto wordt bekeken. Dat duurt meestal 15 tot 40 seconden. <span id="teller"></span>
+        </p>
+        <div id="mislukt" class="mislukt" hidden>
+          <p id="misluktekst" class="fout"></p>
+          <button id="opnieuw" class="knop knop--licht" type="button">Opnieuw proberen</button>
+        </div>
+      </div>
+
+      <article id="blad" class="blad" hidden>
+        <p id="nep" class="nep" hidden>
+          Voorbeeldantwoord: er is geen API-sleutel ingesteld. Dit antwoord zegt niets over de foto.
+        </p>
+
+        <div class="blad__top">
+          <div>
+            <p class="label">Schadebeeld</p>
+            <h3 id="schadebeeld" tabindex="-1"></h3>
+            <p id="bron" class="klein"></p>
+          </div>
+          <dl class="maten">
+            <div>
+              <dt>Ernst</dt>
+              <dd><span id="ernst" class="ernst"></span></dd>
+            </div>
+            <div>
+              <dt>Betrouwbaarheid</dt>
+              <dd>
+                <span id="zeker" class="zeker"></span>
+                <span class="balk" aria-hidden="true"><span id="zekerbalk"></span></span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <p class="klein">De betrouwbaarheid is een eigen inschatting van het model, geen gemeten kans.</p>
+
+        <figure class="profiel">
+          <svg viewBox="0 0 600 124" role="img" aria-labelledby="profieltitel">
+            <title id="profieltitel">Dwarsdoorsnede van de dijk met de plek van de waarneming</title>
+            <path class="profiel__water" d="M0 62 H150 L92 90 H0 Z"/>
+            <path class="profiel__grond" d="M0 90 H92 L220 30 H310 L430 86 H480 L495 102 H520 L535 86 H600 V124 H0 Z"/>
+            <path class="profiel__sloot" d="M483 90 H532 L520 102 H495 Z"/>
+            <path class="zone" data-zone="Voorland" d="M4 90 H92"/>
+            <path class="zone" data-zone="Buitentalud" d="M92 90 L220 30"/>
+            <path class="zone" data-zone="Buitenkruin Kruin" d="M220 30 H265"/>
+            <path class="zone" data-zone="Binnenkruin Kruin" d="M265 30 H310"/>
+            <path class="zone" data-zone="Binnentalud" d="M310 30 L430 86"/>
+            <path class="zone" data-zone="Teen of berm" d="M430 86 H480"/>
+            <path class="zone" data-zone="Sloot" d="M480 86 L495 102 H520 L535 86"/>
+            <path class="zone" data-zone="Achterland" d="M535 86 H596"/>
+            <text class="profiel__zijde" x="4" y="118">waterzijde</text>
+            <text class="profiel__zijde" x="596" y="118" text-anchor="end">landzijde</text>
+          </svg>
+          <figcaption>Plek op het profiel: <strong id="plek"></strong></figcaption>
+        </figure>
+
+        <dl class="rijen">
+          <div><dt>Kenmerken</dt><dd><ul id="kenmerken"></ul></dd></div>
+          <div>
+            <dt>Ernst</dt>
+            <dd>
+              <p id="ernsttekst"></p>
+              <p class="label">Nog te meten voor de formulierscore</p>
+              <ul id="meten"></ul>
+            </dd>
+          </div>
+          <div><dt>Faalmechanisme</dt><dd><p><strong id="faal"></strong></p><p id="faaltekst"></p></dd></div>
+          <div><dt>Vervolginspectie</dt><dd><p id="vervolg"></p></dd></div>
+          <div><dt>Noodmaatregelen om te overwegen</dt><dd><ul id="maatregelen"></ul></dd></div>
+          <div id="alternatiefrij"><dt>Kan ook zijn</dt><dd><ul id="alternatieven"></ul></dd></div>
+          <div><dt>Wat het onzeker maakt</dt><dd><ul id="onzeker"></ul></dd></div>
+          <div><dt>Vragen aan de dijkwacht</dt><dd><ul id="vragen"></ul></dd></div>
+        </dl>
+
+        <section class="concepttekst" aria-labelledby="conceptkop">
+          <div class="concepttekst__kop">
+            <h3 id="conceptkop">Conceptmelding</h3>
+            <button id="kopieer" class="knop knop--licht" type="button">Kopieer</button>
+          </div>
+          <textarea id="conceptmelding" rows="11" spellcheck="false" aria-labelledby="conceptkop"></textarea>
+          <p class="klein">Pas de tekst aan waar nodig; "Kopieer" neemt jouw versie over.</p>
+        </section>
+
+        <section class="oordeel" aria-labelledby="oordeelkop">
+          <h3 id="oordeelkop">Klopt deze beoordeling?</h3>
+          <div class="oordeel__keuze" role="group" aria-labelledby="oordeelkop">
+            <button class="knop knop--keuze" type="button" data-oordeel="klopt">Klopt</button>
+            <button class="knop knop--keuze" type="button" data-oordeel="klopt deels">Klopt deels</button>
+            <button class="knop knop--keuze" type="button" data-oordeel="klopt niet">Klopt niet</button>
+          </div>
+          <label class="veld">
+            <span>Notitie <em>(wat was het wel, wat ontbrak)</em></span>
+            <input id="notitie" type="text" maxlength="300" autocomplete="off">
+          </label>
+          <p id="bewaard" class="klein" aria-live="polite"></p>
+        </section>
+
+        <p id="meta" class="klein meta"></p>
+      </article>
+    </section>
+  </main>
+
+  <section class="logboek" aria-labelledby="logkop">
+    <div class="logboek__kop">
+      <h2 id="logkop">Logboek van deze oefening</h2>
+      <div class="logboek__knoppen">
+        <button id="download" class="knop knop--licht" type="button">Download logboek (CSV)</button>
+        <button id="wissen" class="knop knop--stil" type="button">Logboek wissen</button>
+      </div>
+    </div>
+    <p id="logleeg" class="klein">
+      Elke beoordeling komt hier te staan, met jouw oordeel erbij. Het logboek staat alleen in deze browser; foto's
+      en meldingsteksten staan er niet in. Stuur het na de oefening op met "Download logboek".
+    </p>
+    <div class="tabelvak">
+      <table id="logtabel" hidden>
+        <thead>
+          <tr><th>Tijd</th><th>Dijkpaal</th><th>Schadebeeld</th><th>Ernst</th><th>Zeker</th><th>Oordeel</th><th>Notitie</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="voet">
+    <p>Pilot van 1000 Bloemen voor de dijkwacht-oefening, Waterschap Vechtstromen. Kennisbasis: Handboek dijkbewaking, Waarnemen 2018 (STOWA 2018-20).</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,236 @@
+/* Dijkwacht: a working sheet for the coordinator at the dike post. Paper, ink and one signal colour per class of
+   severity. Type: Bahnschrift (the DIN-like face that ships with Windows) for heads and labels, Segoe for text. */
+
+:root {
+  --paper: oklch(97.5% 0.008 95);
+  --sheet: oklch(99.2% 0.004 95);
+  --ink: oklch(25% 0.025 245);
+  --ink-soft: oklch(44% 0.025 245);
+  --line: oklch(86% 0.015 240);
+  --line-strong: oklch(68% 0.02 240);
+  --water: oklch(46% 0.095 238);
+  --water-soft: oklch(91% 0.035 232);
+  --ground: oklch(90% 0.03 105);
+  --mild: oklch(50% 0.11 152);
+  --mild-soft: oklch(93% 0.05 152);
+  --serious: oklch(60% 0.14 68);
+  --serious-soft: oklch(93% 0.06 80);
+  --grave: oklch(48% 0.17 28);
+  --grave-soft: oklch(93% 0.04 28);
+  --head: "Bahnschrift", "DIN Alternate", "DIN 2014", "Segoe UI", system-ui, sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --gap: clamp(1rem, 0.6rem + 1.4vw, 2rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 var(--text);
+  padding: 0 var(--gap) var(--gap);
+}
+
+h1, h2, h3, .label, dt, th, .knop, .kop__merk, .ernst, .zeker {
+  font-family: var(--head);
+  font-stretch: 92%;
+}
+h1 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem); font-weight: 600; margin: 0; line-height: 1.15; }
+h2 { font-size: 1.15rem; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
+h3 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 1.1rem; }
+li + li { margin-top: 0.3rem; }
+em { font-style: normal; color: var(--ink-soft); }
+
+.klein { font-size: 0.85rem; color: var(--ink-soft); }
+.label, dt, th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.onzichtbaar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+
+/* Head */
+.kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--gap);
+  flex-wrap: wrap;
+  padding: clamp(1rem, 2.5vw, 1.75rem) 0 1rem;
+  border-bottom: 3px solid var(--ink);
+}
+.kop__merk { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--water); }
+.code { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--ink-soft); }
+.code input { width: 14rem; }
+
+/* Fields and buttons */
+input[type="text"], input[type="password"], textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--sheet);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 0.5rem 0.6rem;
+  width: 100%;
+}
+textarea { resize: vertical; }
+.veld { display: grid; gap: 0.25rem; font-size: 0.92rem; }
+.veld--kort input { max-width: 14rem; }
+
+.knop {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.knop:hover { background: var(--ink); color: var(--paper); }
+.knop--hoofd { background: var(--water); border-color: var(--water); color: var(--sheet); font-size: 1.1rem; padding: 0.7rem 1.6rem; justify-self: start; }
+.knop--hoofd:hover { background: var(--ink); border-color: var(--ink); }
+.knop--hoofd:disabled { background: var(--line-strong); border-color: var(--line-strong); cursor: progress; }
+.knop--licht { border-width: 1px; font-size: 0.92rem; padding: 0.4rem 0.8rem; }
+.knop--stil { border-color: transparent; font-size: 0.92rem; padding: 0.4rem 0.6rem; color: var(--ink-soft); text-decoration: underline; }
+.knop--keuze[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.fout { color: var(--grave); font-weight: 600; }
+
+/* Work sheet: the report on the left, the assessment on the right */
+.werkblad {
+  display: grid;
+  grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+  gap: calc(var(--gap) * 1.5);
+  align-items: start;
+  padding-top: var(--gap);
+}
+@media (max-width: 60rem) { .werkblad { grid-template-columns: 1fr; } }
+
+.invoer { display: grid; gap: 1rem; position: sticky; top: 1rem; }
+@media (max-width: 60rem) { .invoer { position: static; } }
+
+.vak {
+  border: 2px dashed var(--line-strong);
+  border-radius: 2px;
+  padding: 1.25rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  background: var(--sheet);
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+.vak.is-boven { border-color: var(--water); background: var(--water-soft); }
+.vak__hulp { font-size: 0.85rem; color: var(--ink-soft); }
+
+.fotos { list-style: none; padding: 0; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.fotos:empty { display: none; }
+.fotos li { position: relative; margin: 0; }
+.fotos img { display: block; width: 7rem; height: 5.25rem; object-fit: cover; border: 1px solid var(--line-strong); }
+.fotos button {
+  position: absolute; top: 0.2rem; right: 0.2rem;
+  font: 600 0.8rem/1 var(--head);
+  background: var(--ink); color: var(--paper);
+  border: 0; border-radius: 2px; padding: 0.3rem 0.4rem; cursor: pointer;
+}
+
+/* Assessment */
+.uitkomst__kop { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.concept {
+  font: 600 0.8rem/1.3 var(--head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grave);
+}
+.leeg { max-width: 38rem; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.bezig { border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.bezig::before {
+  content: "";
+  display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.5rem;
+  background: var(--water); border-radius: 50%;
+  animation: puls 1.2s ease-in-out infinite;
+}
+@keyframes puls { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .bezig::before { animation: none; } }
+.mislukt { display: grid; gap: 0.6rem; justify-items: start; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+
+.blad {
+  background: var(--sheet);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--ink);
+  padding: clamp(1rem, 2vw, 1.75rem);
+  display: grid;
+  gap: 1.25rem;
+}
+.nep { background: var(--serious-soft); border: 1px solid var(--serious); padding: 0.6rem 0.8rem; font-weight: 600; }
+
+.blad__top { display: flex; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; align-items: start; }
+#schadebeeld { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.2rem); line-height: 1.1; margin: 0.15rem 0 0.3rem; }
+#schadebeeld:focus { outline: none; }
+
+.maten { display: flex; gap: 1.75rem; margin: 0; }
+.maten dd { margin: 0.25rem 0 0; display: grid; gap: 0.3rem; }
+.ernst {
+  display: inline-block; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  padding: 0.3rem 0.65rem; border: 2px solid var(--line-strong); background: var(--paper);
+}
+.ernst[data-ernst="niet ernstig"] { border-color: var(--mild); background: var(--mild-soft); }
+.ernst[data-ernst="ernstig"] { border-color: var(--serious); background: var(--serious-soft); }
+.ernst[data-ernst="zeer ernstig"] { border-color: var(--grave); background: var(--grave); color: var(--sheet); }
+.zeker { font-size: 1.6rem; font-weight: 600; line-height: 1; }
+.balk { display: block; width: 7rem; height: 0.35rem; background: var(--line); }
+.balk span { display: block; height: 100%; background: var(--ink); }
+
+/* Dike profile */
+.profiel { margin: 0; }
+.profiel svg { display: block; width: 100%; max-width: 40rem; height: auto; }
+.profiel__water { fill: var(--water-soft); }
+.profiel__grond { fill: var(--ground); }
+.profiel__sloot { fill: var(--water-soft); }
+.profiel__zijde { font: 600 11px var(--head); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--ink-soft); }
+.zone { fill: none; stroke: var(--line-strong); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.zone.is-plek { stroke: var(--grave); stroke-width: 7; }
+.profiel figcaption { font-size: 0.92rem; margin-top: 0.3rem; }
+
+/* Rows of the sheet: label on the left, content on the right, like the paper form */
+.rijen { margin: 0; border-top: 1px solid var(--line); }
+.rijen > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.4rem 1.25rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rijen dt { padding-top: 0.2rem; }
+.rijen dd { margin: 0; display: grid; gap: 0.45rem; max-width: 44rem; }
+.rijen .label { margin-top: 0.3rem; }
+@media (max-width: 40rem) { .rijen > div { grid-template-columns: 1fr; } }
+
+.concepttekst { display: grid; gap: 0.5rem; }
+.concepttekst__kop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.concepttekst textarea { font: 0.92rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--paper); }
+
+.oordeel { display: grid; gap: 0.7rem; border-top: 3px solid var(--ink); padding-top: 1rem; }
+.oordeel__keuze { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.meta { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+
+/* Log */
+.logboek { margin-top: calc(var(--gap) * 2); border-top: 3px solid var(--ink); padding-top: 1rem; display: grid; gap: 0.8rem; }
+.logboek__kop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.logboek__knoppen { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.tabelvak { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:nth-child(1), td:nth-child(5) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.voet { margin-top: calc(var(--gap) * 2); font-size: 0.85rem; color: var(--ink-soft); max-width: 50rem; }

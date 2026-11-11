@@ -1,0 +1,17 @@
+# Bronnen en proefmateriaal blijven lokaal (handboek, mail, foto's)
+*.pdf
+*.msg
+proef/
+
+# Geheimen en lokale instellingen
+.env
+.env.*
+!.env.example
+
+node_modules/
+.vercel/
+
+# Schermbeelden en logs van de browsertests
+.playwright-mcp/
+
+__pycache__/
