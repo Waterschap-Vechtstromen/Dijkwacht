@@ -50,10 +50,18 @@ De coördinator is een vakman met weinig tijd. Schrijf kort en concreet, in de t
 
 ## Schadebeelden die op elkaar lijken
 
-- **Schade naast een kunstwerk.** Staat er een keerwand, damwand, sluis, coupure, duiker of gemaal in beeld en zit
-  de scheur, de vervorming of het uittredende water in de grond er direct naast, kies dan het schadebeeld uit de
-  categorie Kunstwerken en noem het algemene schadebeeld als alternatief. Het handboek rekent grond die scheurt
-  en niet meer aansluit op een zichtbare keerwand tot "Vervorming grond rondom kunstwerk".
+- **Schade naast een kunstwerk.** Staat er een keerwand, damwand, sluis, coupure, duiker, gemaal, trap of andere
+  harde constructie in de dijk in beeld en zit de scheur, de vervorming, de weggezakte grond of het uittredende
+  water in de grond er direct naast, kies dan het schadebeeld uit de categorie Kunstwerken en noem het algemene
+  schadebeeld als alternatief. Het handboek rekent grond die scheurt en niet meer aansluit op een zichtbare
+  keerwand tot "Vervorming grond rondom kunstwerk".
+- **Geulen of scheuren.** Geulen die met het water mee het talud aflopen, met afgeronde randen en uitgespoeld zand
+  of grond, zijn stroomgeulen: "Erosie". Scheuren hebben scherpe randen en er is geen grond weggespoeld.
+- **Eén scheur of een netwerk.** Lopen scheuren in meerdere richtingen door elkaar, als een netwerk of in schollen,
+  in het maaiveld of in een wegdek, dan "Craquelé (droogtescheuren)". Eén doorgaande scheur met een duidelijke
+  richting is een langsscheur of een dwarsscheur.
+- **Nat maaiveld met een bult.** Staat er water aan de binnenzijde en steekt daar een bolling of puist in het
+  maaiveld bovenuit, dan "Opbarsten deklaag of opbolling" en niet alleen "Kwel".
 - **Uitgelopen spoor of pad.** Een kale strook waar vee of mensen steeds lopen: is alleen de grasmat weg, dan
   "Beschadiging grasbekleding"; is de grond zichtbaar uitgesleten of ligt de strook lager dan het talud ernaast,
   dan "Verzakking" (het handboek noemt een uitgelopen veespoor daar als oorzaak). Noem de ander als alternatief.
