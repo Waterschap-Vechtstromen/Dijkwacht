@@ -44,7 +44,10 @@
 
       <p id="invoerfout" class="fout" role="alert" hidden></p>
       <button id="beoordeel" class="knop knop--hoofd" type="submit">Beoordeel</button>
-      <p class="klein">De foto's gaan naar Claude (Anthropic). Met de beoordeling worden ze in deze browser bewaard, zodat je ze in het logboek terugziet.</p>
+      <p class="klein">
+        De foto's gaan naar Claude (Anthropic) en worden met de beoordeling bewaard in de afgeschermde opslag van de
+        pilot. Gebruik geen foto's waarop mensen herkenbaar zijn of kentekens en huisnummers te lezen zijn.
+      </p>
     </form>
 
     <section class="uitkomst" aria-labelledby="uitkomstkop">
@@ -205,6 +208,22 @@
         </div>
         <p class="klein">De betrouwbaarheid is een eigen inschatting van het model, geen gemeten kans.</p>
 
+        <section id="oordeel" class="oordeel" aria-labelledby="oordeelkop">
+          <div class="oordeel__kop">
+            <h3 id="oordeelkop">Jouw oordeel</h3>
+            <p id="bewaard" class="oordeel__stand" aria-live="polite"></p>
+          </div>
+          <div id="vragen-oordeel" class="oordeel__vragen"></div>
+          <label id="juistrij" class="veld oordeel__juist" hidden>
+            <span>Wat is het wel?</span>
+            <select id="juist"></select>
+          </label>
+          <label class="veld">
+            <span>Notitie <em>(als je iets kwijt wilt)</em></span>
+            <input id="notitie" type="text" maxlength="300" autocomplete="off">
+          </label>
+        </section>
+
         <dl class="rijen">
           <div><dt>Kenmerken</dt><dd><ul id="kenmerken"></ul></dd></div>
           <div>
@@ -232,20 +251,6 @@
           <p class="klein">Pas de tekst aan waar nodig; "Kopieer" neemt jouw versie over.</p>
         </section>
 
-        <section class="oordeel" aria-labelledby="oordeelkop">
-          <h3 id="oordeelkop">Klopt deze beoordeling?</h3>
-          <div class="oordeel__keuze" role="group" aria-labelledby="oordeelkop">
-            <button class="knop knop--keuze" type="button" data-oordeel="klopt">Klopt</button>
-            <button class="knop knop--keuze" type="button" data-oordeel="klopt deels">Klopt deels</button>
-            <button class="knop knop--keuze" type="button" data-oordeel="klopt niet">Klopt niet</button>
-          </div>
-          <label class="veld">
-            <span>Notitie <em>(wat was het wel, wat ontbrak)</em></span>
-            <input id="notitie" type="text" maxlength="300" autocomplete="off">
-          </label>
-          <p id="bewaard" class="klein" aria-live="polite"></p>
-        </section>
-
         <p id="meta" class="klein meta"></p>
       </article>
     </section>
@@ -255,20 +260,19 @@
     <div class="logboek__kop">
       <h2 id="logkop">Logboek van deze oefening</h2>
       <div class="logboek__knoppen">
-        <button id="download" class="knop knop--licht" type="button">Download logboek (CSV)</button>
-        <button id="wissen" class="knop knop--stil" type="button">Logboek wissen</button>
+        <button id="vernieuw" class="knop knop--licht" type="button">Vernieuwen</button>
+        <button id="download" class="knop knop--stil" type="button">Download (CSV)</button>
       </div>
     </div>
     <p class="klein">
-      Elke beoordeling komt hier te staan, met jouw oordeel erbij. Klik op een regel om de beoordeling met de foto's
-      terug te zien en je oordeel aan te passen. Alles staat alleen in deze browser. Stuur na de oefening het logboek
-      op met "Download logboek" (een tabel, zonder foto's) en wis het daarna: dan zijn ook de foto's weg.
+      Alle beoordelingen van deze oefening, met de foto's, voor iedereen met de toegangscode. Klik op een regel om
+      een beoordeling terug te zien en je oordeel te geven of aan te passen.
     </p>
-    <p id="logmelding" class="fout" role="status" hidden></p>
+    <p id="logstand" class="logstand" role="status"></p>
     <div class="tabelvak">
       <table id="logtabel" hidden>
         <thead>
-          <tr><th>Tijd</th><th>Dijkpaal</th><th>Schadebeeld</th><th>Ernst</th><th>Zeker</th><th>Oordeel</th><th>Notitie</th></tr>
+          <tr><th>Tijd</th><th>Dijkpaal</th><th>Schadebeeld</th><th>Ernst</th><th>Zeker</th><th>Jouw oordeel</th><th>Notitie</th></tr>
         </thead>
         <tbody></tbody>
       </table>

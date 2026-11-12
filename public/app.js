@@ -1,7 +1,8 @@
-// The screen of the pilot: photos in, an assessment out, and a log of the coordinator's verdicts.
+// The screen of the pilot: photos in, an assessment out, the verdict of the coordinator, and the log. The server keeps
+// every assessment with its photos (lib/opslag.js); this page keeps nothing but the access code for the session.
 // Everything the model wrote is put on the page as text (textContent), never as HTML.
 
-import { findAssessment, keepAssessment, wipeAssessments } from "./archief.js";
+import { KEUZES, VRAGEN } from "./lijsten.js";
 import { mechanismKey, zoneLit } from "./profiel.js";
 
 const MAX_PHOTOS = 3;
@@ -10,7 +11,6 @@ const MAX_SIDE = 1600;
 /** The same limit as the server (lib/handler.js): about 1 MB per photo. */
 const MAX_BASE64 = 1_400_000;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const LOG_KEY = "dijkwacht.logboek.v1";
 const CODE_KEY = "dijkwacht.code";
 
 const $ = (id) => document.getElementById(id);
@@ -18,31 +18,16 @@ const $ = (id) => document.getElementById(id);
 const state = {
   /** The photos of this report: { id, url, type, data } with data as base64. */
   photos: [],
-  /** The log entry of the assessment on screen. */
+  /** The kept assessment on screen: { id, oordeel }, or null when it was not kept. */
   current: null,
+  /** The rows of the log, as the server gave them. */
+  log: [],
+  /** Object URLs of photos fetched from the server, freed when another assessment is shown. */
+  fetched: [],
   timer: null,
   /** True while an assessment is on its way; an old one is then not opened over it. */
   busy: false,
 };
-
-// ---------- Storage (may be blocked or full; the tool works without it) ----------
-
-function loadLog() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LOG_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-function saveLog(entries) {
-  try {
-    localStorage.setItem(LOG_KEY, JSON.stringify(entries));
-  } catch {
-    /* the log then lives only as long as this page is open */
-  }
-}
-let log = loadLog();
 
 // ---------- Photos ----------
 
@@ -335,37 +320,12 @@ function renderAnswer(result, pole, sources = []) {
   const cost = result.kosten_usd ? ` · ongeveer $${result.kosten_usd.toFixed(2).replace(".", ",")}` : "";
   $("meta").textContent = `Model: ${result.model} · ${Math.round(result.duur_ms / 1000)} s${cost}`;
 
-  for (const button of document.querySelectorAll("[data-oordeel]")) button.setAttribute("aria-pressed", "false");
-  $("notitie").value = "";
-  $("bewaard").textContent = "";
   $("uitlogboek").hidden = true;
   $("blad").hidden = false;
   reveal();
   showConfidence(answer.betrouwbaarheid);
   $("schadebeeld").focus({ preventScroll: true });
   $("podium").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest" });
-}
-
-function logEntry(result, pole, photoCount) {
-  const answer = result.beoordeling;
-  return {
-    id: crypto.randomUUID(),
-    tijd: new Date().toISOString(),
-    dijkpaal: pole,
-    fotos: photoCount,
-    schadebeeld: answer.schadebeeld,
-    alternatieven: answer.alternatieven.map((item) => item.schadebeeld).join(" | "),
-    ernst: answer.ernst,
-    betrouwbaarheid: answer.betrouwbaarheid,
-    faalmechanisme: answer.faalmechanisme,
-    noodmaatregelen: answer.noodmaatregelen.map((item) => item.maatregel).join(" | "),
-    oordeel: "",
-    notitie: "",
-    model: result.model,
-    duur_s: Math.round(result.duur_ms / 1000),
-    kosten_usd: result.kosten_usd ?? 0,
-    voorbeeldantwoord: result.nep ? "ja" : "nee",
-  };
 }
 
 async function assess() {
@@ -384,7 +344,6 @@ async function assess() {
 
   const started = Date.now();
   state.busy = true;
-  $("logmelding").hidden = true;
   $("beoordeel").disabled = true;
   $("blad").hidden = true;
   resetStage();
@@ -412,14 +371,10 @@ async function assess() {
     const body = await response.json().catch(() => null);
     if (response.ok && body?.beoordeling) {
       show(null);
+      freeFetched();
       renderAnswer(body, pole, sent);
-      state.current = logEntry(body, pole, state.photos.length);
-      log = [state.current, ...log];
-      saveLog(log);
-      renderLog();
-      keepAssessment({ id: state.current.id, result: body, pole, photos: sent }).catch(() => {
-        $("bewaard").textContent = "Deze browser kon de foto's niet bewaren. In het logboek staat alleen de samenvatting.";
-      });
+      showVerdict(body.bewaard ? { id: body.id, oordeel: null } : null);
+      loadLog();
     } else {
       message = body?.fout ?? `De beoordeling is niet gelukt (fout ${response.status}). Probeer het opnieuw.`;
       if (body?.reden) message += ` Reden: ${body.reden}.`;
@@ -438,119 +393,270 @@ async function assess() {
   }
 }
 
-// ---------- Verdict and log ----------
+// ---------- The server: the log, the photos, the verdict ----------
 
-function updateCurrent(change) {
-  if (!state.current) return;
-  Object.assign(state.current, change);
-  saveLog(log);
-  renderLog();
-  $("bewaard").textContent = "Bewaard in het logboek.";
+/** GET with the access code in a header, so it is not in an address that a browser or a log keeps. */
+async function getWithCode(path) {
+  const response = await fetch(path, { headers: { "x-toegangscode": $("code").value } });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw Object.assign(new Error(body?.fout ?? `Het lukte niet (fout ${response.status}).`), { status: response.status });
+  }
+  return response;
 }
 
-const clock = (entry) => new Date(entry.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+/** Frees the photos fetched for an earlier assessment from the log. */
+function freeFetched() {
+  for (const url of state.fetched) URL.revokeObjectURL(url);
+  state.fetched = [];
+}
+
+// ---------- The verdict ----------
+
+/** What is still to be chosen, as words for the line above the questions. */
+function missing(verdict) {
+  const open = VRAGEN.filter(([name]) => !verdict?.[name]).map(([name]) => ({ schadebeeld: "schadebeeld", ernst: "ernst", nut: "of je er iets aan had" })[name]);
+  if (verdict?.schadebeeld === "klopt niet" && !verdict.juist_schadebeeld) open.push("wat het wel is");
+  return open;
+}
+
+function verdictState(text, kind) {
+  const line = $("bewaard");
+  line.textContent = text;
+  line.dataset.soort = kind;
+}
+
+/** The verdict as it stands, on the buttons and in the line above them. */
+function paintVerdict() {
+  const verdict = state.current?.oordeel ?? {};
+  for (const button of document.querySelectorAll("[data-vraag]")) {
+    button.setAttribute("aria-pressed", String(verdict[button.dataset.vraag] === button.dataset.keuze));
+  }
+  $("juistrij").hidden = verdict.schadebeeld !== "klopt niet";
+  $("juist").value = verdict.juist_schadebeeld ?? "";
+  if (document.activeElement !== $("notitie")) $("notitie").value = verdict.notitie ?? "";
+  const open = missing(state.current?.oordeel);
+  if (open.length === 0) verdictState("Bewaard in het logboek.", "klaar");
+  else if (!state.current.oordeel) verdictState("Nog geen oordeel gegeven.", "open");
+  else verdictState(`Bewaard. Nog te kiezen: ${open.join(", ")}.`, "open");
+}
+
+/** Shows the verdict part for the assessment on screen; for one that was not kept there is nothing to judge. */
+function showVerdict(current) {
+  state.current = current;
+  $("vragen-oordeel").hidden = !current;
+  $("notitie").closest(".veld").hidden = !current;
+  if (!current) {
+    $("juistrij").hidden = true;
+    verdictState("Deze beoordeling is niet bewaard, dus een oordeel kan niet worden vastgelegd.", "fout");
+    return;
+  }
+  $("notitie").value = current.oordeel?.notitie ?? "";
+  paintVerdict();
+  renderLog();
+}
+
+/** Sends one change of the verdict. The screen shows the choice at once; a failure says so and undoes nothing silently. */
+async function sendVerdict(change) {
+  const current = state.current;
+  if (!current) return;
+  current.oordeel = { ...current.oordeel, ...change };
+  if (change.schadebeeld === "klopt") current.oordeel.juist_schadebeeld = "";
+  paintVerdict();
+  try {
+    const response = await fetch("/api/oordeel", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: $("code").value, id: current.id, oordeel: change }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.fout ?? `fout ${response.status}`);
+    if (state.current !== current) return; // another assessment is on screen by now
+    current.oordeel = body.oordeel;
+    const row = state.log.find((item) => item.id === current.id);
+    if (row) row.oordeel = body.oordeel;
+    paintVerdict();
+    renderLog();
+  } catch (error) {
+    if (state.current === current) verdictState(`Niet bewaard: ${error.message} Kies opnieuw.`, "fout");
+  }
+}
+
+function buildVerdict() {
+  $("vragen-oordeel").replaceChildren(
+    ...VRAGEN.map(([name, question]) => {
+      const group = document.createElement("div");
+      group.className = "oordeel__vraag";
+      group.setAttribute("role", "group");
+      const label = document.createElement("p");
+      label.className = "oordeel__label";
+      label.id = `vraag-${name}`;
+      label.textContent = question;
+      group.setAttribute("aria-labelledby", label.id);
+      const choices = document.createElement("div");
+      choices.className = "keuzes";
+      for (const [value, text] of KEUZES[name]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "knop knop--keuze";
+        button.dataset.vraag = name;
+        button.dataset.keuze = value;
+        button.textContent = text;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => sendVerdict({ [name]: value }));
+        choices.append(button);
+      }
+      group.append(label, choices);
+      return group;
+    }),
+  );
+  // "What is it?" belongs right under the question about the damage pattern.
+  $("vragen-oordeel").firstElementChild.after($("juistrij"));
+  const empty = new Option("Kies wat het wel is", "");
+  $("juist").replaceChildren(empty, ...KEUZES.juist_schadebeeld.map((name) => new Option(name, name)));
+  $("juist").addEventListener("change", (event) => event.target.value && sendVerdict({ juist_schadebeeld: event.target.value }));
+  $("notitie").addEventListener("change", (event) => sendVerdict({ notitie: event.target.value.trim() }));
+}
+
+// ---------- The log ----------
+
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+function when(row) {
+  const time = new Date(row.tijd);
+  const clock = time.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  return sameDay(time, new Date()) ? clock : `${time.toLocaleDateString("nl-NL", { day: "numeric", month: "short" })} ${clock}`;
+}
+
+/** The verdict in a few words for the table. */
+function verdictText(verdict) {
+  if (!verdict || missing(verdict).length === VRAGEN.length) return "";
+  const parts = [];
+  if (verdict.schadebeeld === "klopt") parts.push("schadebeeld klopt");
+  if (verdict.schadebeeld === "klopt niet") parts.push(`was: ${verdict.juist_schadebeeld || "?"}`);
+  if (verdict.ernst) parts.push(verdict.ernst === "klopt" ? "ernst klopt" : `ernst ${verdict.ernst}`);
+  if (verdict.nut) parts.push(`nut: ${verdict.nut}`);
+  return parts.join(" · ");
+}
+
+function logState(text, kind = "") {
+  $("logstand").textContent = text;
+  $("logstand").dataset.soort = kind;
+}
 
 /** The log as a table. A click anywhere on a row opens that assessment; the time is a button for the keyboard. */
 function renderLog() {
   const table = $("logtabel");
-  table.hidden = log.length === 0;
-  const rows = log.map((entry) => {
-    const row = document.createElement("tr");
-    row.classList.toggle("is-open", entry === state.current);
+  table.hidden = state.log.length === 0;
+  const rows = state.log.map((row) => {
+    const line = document.createElement("tr");
+    line.classList.toggle("is-open", row.id === state.current?.id);
     const open = document.createElement("button");
     open.type = "button";
     open.className = "logopen";
-    open.textContent = clock(entry);
-    open.setAttribute("aria-label", `Beoordeling van ${clock(entry)} openen`);
+    open.textContent = when(row);
+    open.setAttribute("aria-label", `Beoordeling van ${when(row)} openen`);
     const first = document.createElement("td");
     first.append(open);
-    row.append(first);
-    for (const value of [entry.dijkpaal, entry.schadebeeld, entry.ernst, `${entry.betrouwbaarheid}%`, entry.oordeel || "nog geen oordeel", entry.notitie]) {
+    line.append(first);
+    for (const value of [row.dijkpaal, row.schadebeeld, row.ernst, `${row.betrouwbaarheid}%`]) {
       const cell = document.createElement("td");
       cell.textContent = value;
-      row.append(cell);
+      line.append(cell);
     }
-    row.addEventListener("click", () => openEntry(entry.id));
-    return row;
+    const verdict = document.createElement("td");
+    const text = verdictText(row.oordeel);
+    verdict.textContent = text || "nog geen oordeel";
+    verdict.classList.toggle("is-leeg", !text);
+    const note = document.createElement("td");
+    note.textContent = row.oordeel?.notitie ?? "";
+    line.append(verdict, note);
+    line.addEventListener("click", () => openRow(row.id));
+    return line;
   });
   table.querySelector("tbody").replaceChildren(...rows);
+
+  if (state.log.length > 0) {
+    const open = state.log.filter((row) => missing(row.oordeel).length > 0).length;
+    const count = state.log.length === 1 ? "1 beoordeling" : `${state.log.length} beoordelingen`;
+    logState(open === 0 ? `${count}, alle met een oordeel.` : `${count}, waarvan ${open} nog zonder volledig oordeel.`, open ? "open" : "");
+  }
 }
 
-function logMessage(text) {
-  $("logmelding").textContent = text;
-  $("logmelding").hidden = false;
+/** Fetches the log from the server. Without a code, or when the store is not set up, it says so. */
+async function loadLog() {
+  try {
+    const body = await (await getWithCode("/api/logboek")).json();
+    state.log = body.beoordelingen;
+    if (state.log.length === 0) logState("Nog geen beoordelingen.");
+    renderLog();
+  } catch (error) {
+    if (error.status === 401) logState("Vul rechtsboven de toegangscode in om het logboek te zien.", "open");
+    else logState(`Het logboek kon niet geladen worden: ${error.message}`, "fout");
+  }
 }
 
 /** Puts an earlier assessment back on screen, with its photos and the verdict given so far, which can still change. */
-async function openEntry(id) {
-  $("logmelding").hidden = true;
-  const entry = log.find((item) => item.id === id);
-  let record;
-  try {
-    record = await findAssessment(id);
-  } catch {
-    /* the browser storage cannot be read; handled as not stored */
-  }
+async function openRow(id) {
   if (state.busy) {
-    logMessage("Er loopt een beoordeling. Open deze regel als die klaar is.");
+    logState("Er loopt een beoordeling. Open deze regel als die klaar is.", "open");
     return;
   }
-  if (!entry || !record) {
-    logMessage(`Van de beoordeling van ${entry ? clock(entry) : "deze regel"} zijn de foto's en de tekst niet bewaard. Alleen de regel in het logboek is er.`);
-    return;
+  logState("Beoordeling ophalen…");
+  try {
+    const record = await (await getWithCode(`/api/logboek?id=${encodeURIComponent(id)}`)).json();
+    const photos = await Promise.all(
+      Array.from({ length: record.fotos }, async (_, index) => URL.createObjectURL(await (await getWithCode(`/api/foto?id=${id}&n=${index + 1}`)).blob())),
+    );
+    if (state.busy) return;
+    freeFetched();
+    state.fetched = photos;
+    show(null);
+    renderAnswer(record.antwoord, record.dijkpaal, photos);
+    showVerdict({ id: record.id, oordeel: record.oordeel });
+    $("uitlogboek").textContent = `Uit het logboek: de beoordeling van ${when(record)}${record.dijkpaal ? `, ${record.dijkpaal}` : ""}. Je oordeel kun je hieronder geven of aanpassen.`;
+    $("uitlogboek").hidden = false;
+  } catch (error) {
+    logState(`Deze beoordeling kon niet geopend worden: ${error.message}`, "fout");
   }
-  show(null);
-  renderAnswer(record.result, record.pole, record.photos);
-  state.current = entry;
-  for (const button of document.querySelectorAll("[data-oordeel]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.oordeel === entry.oordeel));
-  }
-  $("notitie").value = entry.notitie ?? "";
-  $("uitlogboek").textContent = `Uit het logboek: de beoordeling van ${clock(entry)}. Je oordeel kun je hieronder nog aanpassen.`;
-  $("uitlogboek").hidden = false;
-  renderLog();
 }
+
+const CSV_COLUMNS = [
+  ["tijd", (row) => row.tijd],
+  ["dijkpaal", (row) => row.dijkpaal],
+  ["fotos", (row) => row.fotos],
+  ["schadebeeld", (row) => row.schadebeeld],
+  ["alternatieven", (row) => row.alternatieven],
+  ["ernst", (row) => row.ernst],
+  ["betrouwbaarheid", (row) => row.betrouwbaarheid],
+  ["faalmechanisme", (row) => row.faalmechanisme],
+  ["noodmaatregelen", (row) => row.noodmaatregelen],
+  ["oordeel_schadebeeld", (row) => row.oordeel?.schadebeeld],
+  ["juist_schadebeeld", (row) => row.oordeel?.juist_schadebeeld],
+  ["oordeel_ernst", (row) => row.oordeel?.ernst],
+  ["nut", (row) => row.oordeel?.nut],
+  ["notitie", (row) => row.oordeel?.notitie],
+  ["model", (row) => row.model],
+  ["voorbeeldantwoord", (row) => (row.voorbeeldantwoord ? "ja" : "nee")],
+  ["kosten_usd", (row) => row.kosten_usd],
+  ["duur_s", (row) => row.duur_s],
+  ["kennis_versie", (row) => row.kennis_versie],
+  ["id", (row) => row.id],
+];
 
 /** The log as CSV for Excel in Dutch: semicolons, a byte order mark, quotes doubled. */
 function logCsv() {
-  if (log.length === 0) return "";
-  const columns = Object.keys(log[0]).filter((name) => name !== "id");
   const cell = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
-  const lines = [columns.join(";"), ...log.map((entry) => columns.map((name) => cell(entry[name])).join(";"))];
+  const lines = [CSV_COLUMNS.map(([name]) => name).join(";"), ...state.log.map((row) => CSV_COLUMNS.map(([, value]) => cell(value(row))).join(";"))];
   return `﻿${lines.join("\r\n")}\r\n`;
 }
 
 function downloadLog() {
-  const csv = logCsv();
-  if (!csv) return;
+  if (state.log.length === 0) return;
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  link.href = URL.createObjectURL(new Blob([logCsv()], { type: "text/csv;charset=utf-8" }));
   link.download = `dijkwacht-logboek-${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(link.href);
-}
-
-/** Wiping takes two clicks, so a slip of the mouse does not lose the log. */
-function wipeLog(button) {
-  if (button.dataset.zeker !== "ja") {
-    button.dataset.zeker = "ja";
-    button.textContent = "Zeker weten? Klik nog een keer";
-    setTimeout(() => {
-      button.dataset.zeker = "";
-      button.textContent = "Logboek wissen";
-    }, 4000);
-    return;
-  }
-  log = [];
-  state.current = null;
-  saveLog(log);
-  wipeAssessments().catch(() => {
-    /* nothing stored, or the storage cannot be reached */
-  });
-  $("logmelding").hidden = true;
-  renderLog();
-  button.dataset.zeker = "";
-  button.textContent = "Logboek wissen";
 }
 
 // ---------- Wiring ----------
@@ -604,18 +710,19 @@ function start() {
     setTimeout(() => ($("kopieer").textContent = "Kopieer"), 2500);
   });
 
-  for (const button of document.querySelectorAll("[data-oordeel]")) {
-    button.addEventListener("click", () => {
-      for (const other of document.querySelectorAll("[data-oordeel]")) other.setAttribute("aria-pressed", String(other === button));
-      updateCurrent({ oordeel: button.dataset.oordeel });
-    });
-  }
-  $("notitie").addEventListener("change", (event) => updateCurrent({ notitie: event.target.value.trim() }));
-
+  buildVerdict();
+  $("code").addEventListener("change", () => {
+    try {
+      sessionStorage.setItem(CODE_KEY, $("code").value);
+    } catch {
+      /* the code is then asked again after a reload */
+    }
+    loadLog();
+  });
+  $("vernieuw").addEventListener("click", loadLog);
   $("download").addEventListener("click", downloadLog);
-  $("wissen").addEventListener("click", (event) => wipeLog(event.currentTarget));
 
-  renderLog();
+  loadLog();
 }
 
 start();

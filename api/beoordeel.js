@@ -2,7 +2,8 @@
 
 import { makeClient } from "../lib/beoordeling.js";
 import { handleAssess } from "../lib/handler.js";
+import { store } from "./_opslag.js";
 
 export function POST(request) {
-  return handleAssess(request, { env: process.env, makeClient });
+  return handleAssess(request, { env: process.env, makeClient, store });
 }

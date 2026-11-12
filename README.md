@@ -7,8 +7,9 @@ een conceptmelding voor het waarnemingsformulier.
 
 De beoordeling is een voorzet. Hij staat in beeld als "Door AI gegenereerd concept"; de coördinator beslist.
 
-**Stand op 11 november 2026:** de app werkt lokaal met een voorbeeldantwoord. Nog te doen: een API-sleutel, de
-uitrol naar Vercel en de proef met echte foto's (zie "Nog in te richten").
+**Stand op 12 november 2026:** de app werkt lokaal met een voorbeeldantwoord, met het logboek op de server. Nog te
+doen: een API-sleutel, de uitrol naar Vercel met een Blob-opslag, en de proef met echte foto's (zie "Nog in te
+richten").
 
 ## Hoe het werkt
 
@@ -18,14 +19,24 @@ uitrol naar Vercel en de proef met echte foto's (zie "Nog in te richten").
    met het handboek als naslag.
 3. Het antwoord komt terug in een vaste vorm (`lib/schema.js`): het model kiest uit de 27 schadebeelden en de
    14 noodmaatregelen van het handboek.
-4. De coördinator geeft aan of de beoordeling klopt. Dat komt in een logboek in de browser, te downloaden als CSV.
-   Dat logboek is de opbrengst van de pilot. Een regel in het logboek opent de beoordeling opnieuw, met de foto's,
-   zodat de coördinator zijn oordeel ook later nog kan geven of aanpassen.
+4. De server bewaart de beoordeling met de foto's, de tekst van de melding, de versie van de kennisbasis
+   (`kennis_versie`, een vingerafdruk van instructies en handboektekst) en het model.
+5. De coördinator geeft zijn oordeel, direct onder het schadebeeld: klopt het schadebeeld (zo nee: wat is het wel),
+   klopt de ernst (of is die te zwaar of te licht), en had hij er iets aan. Het logboek onderaan toont alle
+   beoordelingen voor iedereen met de toegangscode; een regel opent de beoordeling opnieuw, met de foto's, zodat het
+   oordeel ook later nog kan. Het logboek is als CSV te downloaden. Het is de opbrengst van de pilot: de foto's met
+   het oordeel worden na de oefening een testset voor de proef.
 
-De server bewaart geen foto's en geen meldingen. De serverlog krijgt per aanvraag één regel met de uitkomst en de
-tokenaantallen, nooit inhoud. De browser van de coördinator bewaart wel elke beoordeling met de foto's (IndexedDB,
-`public/archief.js`); daar is voor de pilot toestemming voor. De CSV bevat geen foto's. "Logboek wissen" haalt alles
-weg; doe dat na de oefening, nadat het logboek is gedownload.
+### Waar de gegevens staan
+
+- Op Vercel in een **private Vercel Blob-opslag** (`lib/opslag.js`): per beoordeling een map
+  `beoordelingen/<id>/` met `record.json` en de foto's. Alleen de functies van de app kunnen erbij, en alleen met
+  de toegangscode. Er is voor de pilot toestemming om de foto's te bewaren.
+- Lokaal (`npm run dev`) in de map `.lokaal-logboek/`, die niet in git komt.
+- Is er geen opslag gekoppeld, dan werkt de beoordeling wel, maar wordt er niets bewaard en zegt het scherm dat.
+- De serverlog krijgt per aanvraag één regel met de uitkomst en de tokenaantallen, nooit inhoud.
+- Wissen kan niet vanuit de app. Na de evaluatie verwijdert 1000 Bloemen de opslag in Vercel (Storage → de
+  Blob-opslag → Delete).
 
 Kennisbasis: het Handboek dijkbewaking, Waarnemen 2018 (STOWA 2018-20), te vinden op stowa.nl. De PDF zelf staat
 niet in deze repository.
@@ -100,10 +111,18 @@ een telefoon laat meer zien.
    | `DIJKWACHT_TOEGANGSCODE` | de gedeelde code voor de dijkpost; kies er een van minstens 16 tekens |
    | `DIJKWACHT_ANTHROPIC_KEY` | de sleutel uit stap 1 |
 
-   Rol na het zetten van de variabelen opnieuw uit. Zonder toegangscode staat de app op Vercel dicht (fout 503).
-   Controleer bij Settings → Deployment Protection dat het productieadres zonder Vercel-login te openen is.
+   **Opslag voor het logboek.** In het project: Storage → Create Storage → **Blob** → Continue. Kies bij de toegang
+   **Private** (dat is achteraf niet te wijzigen) en als regio **Frankfurt (fra1)**, waar ook de functies draaien
+   (`vercel.json`). Koppel de opslag aan het project; Vercel zet dan zelf `BLOB_STORE_ID`, en de functies melden zich
+   aan via OIDC. Een leestoken is niet nodig.
+
+   Rol na het zetten van de variabelen en het koppelen van de opslag opnieuw uit. Zonder toegangscode staat de app
+   op Vercel dicht (fout 503). Controleer bij Settings → Deployment Protection dat het productieadres zonder
+   Vercel-login te openen is.
 3. **Controle na de uitrol.** Een verkeerde code geeft "De toegangscode klopt niet"; de goede code met een foto
-   geeft binnen een minuut een beoordeling; een foto van 8 MB werkt ook.
+   geeft binnen een minuut een beoordeling; een foto van 8 MB werkt ook. Onder de beoordeling staat "Nog geen
+   oordeel gegeven" (niet "niet bewaard"), en na het herladen van de pagina staat de beoordeling in het logboek en
+   opent hij met de foto's. Een proefbeoordeling van vóór de oefening kun je in de evaluatie herkennen aan de tijd.
 4. **Vangnet.** Zie `claude-project/LEESMIJ.md`.
 
 Rol op de dag van de oefening na 12:00 niets meer uit.
@@ -113,15 +132,18 @@ Rol op de dag van de oefening na 12:00 niets meer uit.
 - Naar schatting 5 tot 20 dollarcent per beoordeling. De app toont het bedrag onder elke beoordeling.
 - De foto's en de tekst van de melding gaan naar de API van Anthropic. Die verwerking blijft niet binnen de EU.
   Op foto's kunnen mensen, kentekens en woningen
-  staan. Het model krijgt de opdracht die niet te beschrijven.
+  staan. Het scherm vraagt geen foto's te gebruiken waarop mensen herkenbaar zijn of kentekens en huisnummers te
+  lezen zijn, en het model krijgt de opdracht die niet te beschrijven.
+- De beoordelingen met de foto's staan in de Blob-opslag in Frankfurt (zie "Waar de gegevens staan"). Die kost voor
+  een oefenavond minder dan een euro.
 - Geen geheimen in de repository: de code en de sleutel staan alleen in Vercel en lokaal in `.env.local`.
 
 ## Indeling
 
 ```
 public/        het scherm (HTML, CSS, JavaScript; geen bouwstap)
-api/           de Vercel Function POST /api/beoordeel
-lib/           aanroep van Claude, vaste lijsten, toegangscode, nepmodel
+api/           de Vercel Functions: beoordeel, logboek, foto, oordeel (_opslag.js koppelt de Blob-opslag)
+lib/           aanroep van Claude, vaste lijsten, toegangscode, nepmodel, opslag en logboek
 kennis/        instructies, handboektekst, formulieren
 scripts/       kennis uit de PDF halen, lokale server, proef
 tests/         node --test, met een nepclient: er gaat niets naar Anthropic

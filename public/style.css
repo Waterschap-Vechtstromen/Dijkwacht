@@ -364,8 +364,20 @@ textarea { resize: vertical; }
 .concepttekst__kop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .concepttekst textarea { font: 0.92rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--paper); }
 
-.oordeel { display: grid; gap: 0.7rem; border-top: 3px solid var(--ink); padding-top: 1rem; }
-.oordeel__keuze { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+/* The verdict: right under the damage pattern, on a tinted band so it reads as the coordinator's own part. */
+.oordeel { display: grid; gap: 0.75rem; padding: 0.9rem 1rem 1rem; background: var(--paper); border: 1px solid var(--line-strong); border-top: 3px solid var(--ink); }
+.oordeel__kop { display: flex; justify-content: space-between; align-items: baseline; gap: 0.3rem 1rem; flex-wrap: wrap; }
+.oordeel__kop h3 { margin: 0; }
+.oordeel__stand { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink-soft); }
+.oordeel__stand[data-soort="open"] { color: oklch(45% 0.11 68); }
+.oordeel__stand[data-soort="klaar"] { color: var(--mild); }
+.oordeel__stand[data-soort="fout"] { color: var(--grave); }
+.oordeel__vragen { display: grid; gap: 0.6rem; }
+.oordeel__vraag { display: flex; align-items: center; gap: 0.4rem 1rem; flex-wrap: wrap; }
+.oordeel__label { margin: 0; min-width: 11.5rem; font-weight: 600; }
+.keuzes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.keuzes .knop { font-size: 0.95rem; padding: 0.35rem 0.9rem; border-width: 1px; }
+.oordeel__juist select { font: inherit; padding: 0.45rem 0.5rem; width: 100%; min-width: 0; max-width: 26rem; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--sheet); color: var(--ink); }
 .meta { border-top: 1px solid var(--line); padding-top: 0.6rem; }
 
 /* Log */
@@ -384,6 +396,11 @@ td:nth-child(1), td:nth-child(5) { white-space: nowrap; font-variant-numeric: ta
   cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em;
 }
 .uitlogboek { margin: 0; padding: 0.5rem 0.8rem; background: var(--water-soft); font-weight: 600; }
+td.is-leeg { color: oklch(45% 0.11 68); font-weight: 600; }
+.logstand { margin: 0; font-size: 0.92rem; font-weight: 600; }
+.logstand:empty { display: none; }
+.logstand[data-soort="open"] { color: oklch(45% 0.11 68); }
+.logstand[data-soort="fout"] { color: var(--grave); }
 
 .voet { margin-top: calc(var(--gap) * 2); font-size: 0.85rem; color: var(--ink-soft); max-width: 50rem; }
 
