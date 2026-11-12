@@ -102,10 +102,19 @@ een telefoon laat meer zien.
 
 1. **API-sleutel.** Maak in de Anthropic-console een aparte sleutel voor deze pilot, met een eigen uitgavenplafond.
    Het uitgavenplafond van het account geldt voor alle sleutels samen.
-2. **Vercel.** Het project `dijkwacht` is gekoppeld aan de GitHub-repository
-   `WVSdigitaldojo/Dijkwacht`: **elke push naar `main` gaat direct live** (`git push -u origin main`). Rol niet uit
-   met `npx vercel deploy`: die stuurt het e-mailadres van de commit mee, en een adres dat geen lid is van het team
-   wordt geweigerd ("… attempted to deploy a commit … through the Vercel CLI, but they're not a member of the team").
+2. **Vercel.** Het project `dijkwacht` is **niet** aan GitHub gekoppeld: een push zet
+   niets live. Uitrollen gaat vanuit deze map met de terminal:
+
+   ```
+   npx vercel deploy --prod
+   git push -u origin main      # alleen voor GitHub; rolt niets uit
+   ```
+
+   Vercel kijkt naar de auteur van de laatste commit: die moet het e-mailadres van een teamlid hebben. Staat er een
+   ander adres in `git config user.email`, dan weigert Vercel ("… attempted to deploy a commit … through the Vercel
+   CLI, but they're not a member of the team"). Zet dan het adres van je Vercel-account voor deze repository
+   (`git config user.email "…"`, zonder `--global`) en maak een nieuwe commit, desnoods een lege
+   (`git commit --allow-empty -m "Uitrol naar Vercel"`).
 
    Zet bij Settings → Environment Variables, voor Production en als "Sensitive":
 
@@ -120,7 +129,7 @@ een telefoon laat meer zien.
    aan via OIDC. Een leestoken is niet nodig.
 
    Rol na het zetten van de variabelen en het koppelen van de opslag opnieuw uit (Deployments → de laatste →
-   Redeploy, of een nieuwe push). Zonder toegangscode staat de app
+   Redeploy, of `npx vercel deploy --prod`). Zonder toegangscode staat de app
    op Vercel dicht (fout 503). Controleer bij Settings → Deployment Protection dat het productieadres zonder
    Vercel-login te openen is.
 3. **Controle na de uitrol.** Een verkeerde code geeft "De toegangscode klopt niet"; de goede code met een foto
@@ -129,7 +138,7 @@ een telefoon laat meer zien.
    opent hij met de foto's. Boven het logboek staat de oranje balk "Nu: proeven … Start de oefening".
 4. **Vangnet.** Zie `claude-project/LEESMIJ.md`.
 
-Rol op de dag van de oefening na 12:00 niets meer uit: push dan dus ook niets meer naar `main`.
+Rol op de dag van de oefening na 12:00 niets meer uit.
 
 ## Kosten en gegevens
 
