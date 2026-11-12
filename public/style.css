@@ -245,8 +245,12 @@ textarea { resize: vertical; }
 
 /* The legend: one place per line, badge and words on one centre line, the explanation small underneath. */
 .bladfotos__onder { display: grid; gap: 0.4rem; justify-items: start; }
-.plekken { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; counter-reset: plek; }
-.plekken li { counter-increment: plek; display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; line-height: 1.25; }
+/* As many columns as fit, each wide enough for a label like "gebied met droogtescheuren"; on a phone one column. */
+.plekken {
+  justify-self: stretch; margin: 0; padding: 0; list-style: none; counter-reset: plek;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.3rem 1.25rem;
+}
+.plekken li { counter-increment: plek; display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; font-size: 0.92rem; line-height: 1.25; }
 .plekken li::before { content: counter(plek); flex: none; }
 
 .blad__top { display: flex; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; align-items: start; }
