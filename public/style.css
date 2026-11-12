@@ -146,13 +146,13 @@ textarea { resize: vertical; }
 .fotos button {
   position: absolute; top: 0.2rem; right: 0.2rem;
   display: grid; place-items: center;
-  width: 1.6rem; height: 1.6rem; padding: 0;
-  font: 400 1.25rem/1 var(--text);
-  background: var(--ink); color: var(--paper);
-  border: 2px solid var(--paper); border-radius: 50%; cursor: pointer;
+  width: 1.25rem; height: 1.25rem; padding: 0;
+  background: oklch(22% 0.02 240 / 0.62); color: var(--paper);
+  border: 0; border-radius: 3px; cursor: pointer;
   transition: background-color 120ms ease-out;
 }
-.fotos button:hover { background: var(--grave); }
+.fotos button svg { width: 0.625rem; height: 0.625rem; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.fotos button:hover { background: var(--ink); }
 .fotos button:focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
 
 /* Assessment */
@@ -191,6 +191,34 @@ textarea { resize: vertical; }
   gap: 1.25rem;
 }
 .nep { background: var(--serious-soft); border: 1px solid var(--serious); padding: 0.6rem 0.8rem; font-weight: 600; }
+
+/* The assessed photos with the place of the damage. */
+.bladfotos { margin: 0; display: grid; gap: 0.5rem; }
+.fotorij { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.fotorij[data-aantal="1"] { grid-template-columns: minmax(0, 40rem); }
+/* The frame wraps the photo exactly, so the boxes (in percent of the frame) stay on the right spot at any size. */
+.fotokader { position: relative; align-self: start; justify-self: start; width: fit-content; max-width: 100%; border: 1px solid var(--line-strong); }
+.fotokader img { display: block; width: auto; height: auto; max-width: 100%; max-height: 26rem; }
+.plek {
+  position: absolute;
+  left: var(--l); top: var(--t); width: var(--w); height: var(--h);
+  border: 2px solid var(--grave);
+  outline: 1px solid oklch(98% 0.01 90 / 0.85); outline-offset: 0;
+  box-shadow: inset 0 0 0 1px oklch(98% 0.01 90 / 0.85);
+  animation: plek 520ms var(--uit-expo) both;
+  animation-delay: calc(var(--i) * 140ms + 350ms);
+}
+@keyframes plek { from { opacity: 0; transform: scale(1.12); } }
+.plek__nr {
+  position: absolute; top: -1px; left: -1px;
+  min-width: 1.15rem; padding: 0.1rem 0.3rem;
+  font: 700 0.75rem/1 var(--head); text-align: center;
+  background: var(--grave); color: var(--paper);
+}
+.bladfotos__onder { display: flex; gap: 0.3rem 1.25rem; flex-wrap: wrap; align-items: baseline; }
+.plekken { margin: 0; padding: 0; list-style: none; display: flex; gap: 0.2rem 1rem; flex-wrap: wrap; counter-reset: plek; }
+.plekken li { counter-increment: plek; font-size: 0.92rem; }
+.plekken li::before { content: counter(plek); display: inline-block; min-width: 1.15rem; margin-right: 0.35rem; padding: 0.1rem 0.3rem; font: 700 0.75rem/1 var(--head); text-align: center; background: var(--grave); color: var(--paper); }
 
 .blad__top { display: flex; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; align-items: start; }
 #schadebeeld { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.2rem); line-height: 1.1; margin: 0.15rem 0 0.3rem; }

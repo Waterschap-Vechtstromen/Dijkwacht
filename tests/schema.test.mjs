@@ -72,3 +72,27 @@ test("no more than two alternatives and four questions are kept", () => {
   assert.equal(result.answer.alternatieven.length, 2);
   assert.equal(result.answer.vragen_aan_dijkwacht.length, 4);
 });
+
+const mark = (change = {}) => ({ foto: 1, links: 10, boven: 20, breedte: 30, hoogte: 40, wat: "zandkrater", ...change });
+
+test("an answer may point out the place of the damage on a photo", () => {
+  const result = checkAnswer({ ...fakeAnswer(), markeringen: [mark()] }, 1);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.answer.markeringen, [mark()]);
+});
+
+test("a marking is kept within the photo", () => {
+  const [inside] = checkAnswer({ ...fakeAnswer(), markeringen: [mark({ links: -5, boven: 90, breedte: 130, hoogte: 30 })] }, 1).answer.markeringen;
+  assert.deepEqual([inside.links, inside.boven, inside.breedte, inside.hoogte], [0, 90, 100, 10]);
+});
+
+test("a marking that is empty or on a photo that does not exist is left out", () => {
+  const marks = [mark({ foto: 3 }), mark({ foto: 0 }), mark({ breedte: 0 }), mark({ links: 120 })];
+  assert.deepEqual(checkAnswer({ ...fakeAnswer(), markeringen: marks }, 2).answer.markeringen, []);
+});
+
+test("no more than three markings per photo are kept", () => {
+  const marks = [mark(), mark(), mark(), mark(), mark({ foto: 2 })];
+  const kept = checkAnswer({ ...fakeAnswer(), markeringen: marks }, 2).answer.markeringen;
+  assert.deepEqual(kept.map((item) => item.foto), [1, 1, 1, 2]);
+});

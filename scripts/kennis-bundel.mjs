@@ -46,6 +46,8 @@ Begin met de regel "Door AI gegenereerd concept. De coördinator beslist." Geef 
 7. **Conceptmelding**: in een codeblok, met de regels Waarnemingsformulier, Datum en tijd, Patrouillelopers, Dijkpaal,
    Plek op het profiel, Schadebeeld, Waarneming, Afmetingen, Inschatting ernst en Aandachtspunten.
 8. **Vragen aan de dijkwacht**.
+9. **Plek op de foto**: beschrijf in woorden waar op de foto de schade zit (bijvoorbeeld "linksonder, langs de
+   sloot"). Tekenen kan in een chat niet.
 
 ## Vaste lijsten
 

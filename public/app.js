@@ -99,6 +99,23 @@ async function addFiles(files) {
   renderPhotos();
 }
 
+/** A small cross of two straight lines, exactly centred, in the colour of the text. */
+function crossIcon() {
+  const ns = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(ns, "svg");
+  icon.setAttribute("viewBox", "0 0 10 10");
+  icon.setAttribute("aria-hidden", "true");
+  for (const [x1, y1, x2, y2] of [[2, 2, 8, 8], [8, 2, 2, 8]]) {
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    icon.append(line);
+  }
+  return icon;
+}
+
 function renderPhotos() {
   const list = $("fotos");
   list.replaceChildren(
@@ -109,7 +126,7 @@ function renderPhotos() {
       image.alt = `Foto ${index + 1}`;
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "×";
+      remove.append(crossIcon());
       remove.title = "Foto verwijderen";
       remove.setAttribute("aria-label", `Foto ${index + 1} verwijderen`);
       remove.addEventListener("click", () => {
@@ -247,8 +264,49 @@ function reveal() {
   sheet.classList.add("is-nieuw");
 }
 
-function renderAnswer(result, pole) {
+/** The assessed photos, with a red box where the model points out the damage. The boxes are numbered across photos. */
+function showPhotos(sources, markings) {
+  const row = $("fotorij");
+  row.dataset.aantal = String(sources.length);
+  let number = 0;
+  const labels = [];
+  row.replaceChildren(
+    ...sources.map((source, index) => {
+      const frame = document.createElement("div");
+      frame.className = "fotokader";
+      const image = document.createElement("img");
+      image.src = source;
+      image.alt = sources.length === 1 ? "De beoordeelde foto" : `Beoordeelde foto ${index + 1}`;
+      frame.append(image);
+      for (const marking of markings.filter((item) => item.foto === index + 1)) {
+        number += 1;
+        labels.push(marking.wat);
+        const box = document.createElement("span");
+        box.className = "plek";
+        box.style.setProperty("--l", `${marking.links}%`);
+        box.style.setProperty("--t", `${marking.boven}%`);
+        box.style.setProperty("--w", `${marking.breedte}%`);
+        box.style.setProperty("--h", `${marking.hoogte}%`);
+        box.style.setProperty("--i", number);
+        const tag = document.createElement("span");
+        tag.className = "plek__nr";
+        tag.textContent = String(number);
+        box.append(tag);
+        frame.append(box);
+      }
+      return frame;
+    }),
+  );
+  fillList("plekken", labels, "");
+  $("plekken").hidden = labels.length === 0;
+  $("plekuitleg").textContent = labels.length
+    ? "Rood: de plek van de schade, bij benadering aangewezen door het model."
+    : "Het model heeft geen plek op de foto aangewezen.";
+}
+
+function renderAnswer(result, pole, sources = []) {
   const answer = result.beoordeling;
+  showPhotos(sources, answer.markeringen ?? []);
   $("nep").hidden = !result.nep;
   $("schadebeeld").textContent = answer.schadebeeld;
   $("bron").textContent = result.handboek
@@ -331,6 +389,8 @@ async function assess() {
     $("teller").textContent = `(${Math.round((Date.now() - started) / 1000)} s)`;
   }, 1000);
 
+  // The photos as they were sent, kept apart: the answer stays right when photos are removed or added afterwards.
+  const sent = state.photos.map((photo) => `data:${photo.type};base64,${photo.data}`);
   let message = null;
   try {
     const response = await fetch("/api/beoordeel", {
@@ -346,7 +406,7 @@ async function assess() {
     const body = await response.json().catch(() => null);
     if (response.ok && body?.beoordeling) {
       show(null);
-      renderAnswer(body, pole);
+      renderAnswer(body, pole, sent);
       state.current = logEntry(body, pole, state.photos.length);
       log = [state.current, ...log];
       saveLog(log);

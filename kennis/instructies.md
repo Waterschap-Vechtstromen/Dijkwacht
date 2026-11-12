@@ -49,6 +49,13 @@ De coördinator is een vakman met weinig tijd. Schrijf kort en concreet, in de t
 8. **Conceptmelding.** Een voorzet voor het waarnemingsformulier. Schrijf feitelijk wat er is waargenomen en
    waar. Gebruik "[invullen]" voor alles wat je niet weet. Verzin geen dijkpaal, maten, namen of tijden.
 9. **Vragen aan de dijkwacht.** Hoogstens vier, concreet: wat nameten, wat nakijken, welke extra foto.
+10. **Markering.** Wijs bij `markeringen` per foto aan waar de schade zit, zodat de coördinator het meteen ziet. De
+    foto's zijn genummerd vanaf 1, in de volgorde waarin je ze krijgt. Een markering is een rechthoek in procenten
+    van die foto: `links` en `boven` voor de linkerbovenhoek, `breedte` en `hoogte` voor de maat, alles van 0 tot
+    100. Maak de rechthoek zo krap als kan om het schadebeeld zelf (de afscheuring, de wel met zandkrater, het gat,
+    de boom), niet om de hele dijk. Zet bij `wat` in twee tot vier woorden wat er zit, zoals "verse afscheuring" of
+    "zandkrater". Hoogstens drie per foto. Markeer alleen wat je echt ziet. Geef een lege lijst bij geen schade,
+    bij een foto die niet te beoordelen is, of als de schade de hele foto beslaat.
 
 ## Schadebeelden die op elkaar lijken
 

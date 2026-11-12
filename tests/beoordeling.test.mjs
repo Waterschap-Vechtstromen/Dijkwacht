@@ -39,12 +39,22 @@ test("a good answer of the model comes back as the assessment, with the tokens",
   assert.equal(result.model, MAIN_MODEL);
 });
 
-test("the photos go to the model before the text, as base64 images", async () => {
+test("the photos go to the model before the text, as base64 images, each after its number", async () => {
   const client = fakeClient(message());
   await assess(client, { photos: [PHOTO, { mediaType: "image/png", data: "BBBB" }], report: "Natte plek", pole: "DP 12" });
   const content = client.calls[0].params.messages[0].content;
-  assert.deepEqual(content.map((block) => block.type), ["image", "image", "text"]);
-  assert.deepEqual(content[1].source, { type: "base64", media_type: "image/png", data: "BBBB" });
+  assert.deepEqual(content.map((block) => block.type), ["text", "image", "text", "image", "text"]);
+  assert.equal(content[0].text, "Foto 1");
+  assert.equal(content[2].text, "Foto 2");
+  assert.deepEqual(content[3].source, { type: "base64", media_type: "image/png", data: "BBBB" });
+});
+
+test("a marking on a photo that was not sent is left out", async () => {
+  const marking = { foto: 2, links: 10, boven: 10, breedte: 20, hoogte: 20, wat: "zandkrater" };
+  const client = fakeClient(message({ content: [{ type: "text", text: JSON.stringify({ ...fakeAnswer(), markeringen: [marking] }) }] }));
+  const result = await assess(client, { photos: [PHOTO] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.answer.markeringen, []);
 });
 
 test("the report of the dike watch is passed as data, between tags, with the dike pole", async () => {
