@@ -102,15 +102,12 @@ een telefoon laat meer zien.
 
 1. **API-sleutel.** Maak in de Anthropic-console een aparte sleutel voor deze pilot, met een eigen uitgavenplafond.
    Het uitgavenplafond van het account geldt voor alle sleutels samen.
-2. **Vercel** (account `WVSdigitaldojo`, Pro). Vanuit deze map:
+2. **Vercel.** Het project `dijkwacht` is gekoppeld aan de GitHub-repository
+   `WVSdigitaldojo/Dijkwacht`: **elke push naar `main` gaat direct live** (`git push -u origin main`). Rol niet uit
+   met `npx vercel deploy`: die stuurt het e-mailadres van de commit mee, en een adres dat geen lid is van het team
+   wordt geweigerd ("… attempted to deploy a commit … through the Vercel CLI, but they're not a member of the team").
 
-   ```
-   npx vercel login
-   npx vercel link          # nieuw project "dijkwacht"
-   npx vercel deploy --prod
-   ```
-
-   Zet daarna bij Settings → Environment Variables, voor Production en als "Sensitive":
+   Zet bij Settings → Environment Variables, voor Production en als "Sensitive":
 
    | Naam | Waarde |
    | --- | --- |
@@ -122,16 +119,17 @@ een telefoon laat meer zien.
    (`vercel.json`). Koppel de opslag aan het project; Vercel zet dan zelf `BLOB_STORE_ID`, en de functies melden zich
    aan via OIDC. Een leestoken is niet nodig.
 
-   Rol na het zetten van de variabelen en het koppelen van de opslag opnieuw uit. Zonder toegangscode staat de app
+   Rol na het zetten van de variabelen en het koppelen van de opslag opnieuw uit (Deployments → de laatste →
+   Redeploy, of een nieuwe push). Zonder toegangscode staat de app
    op Vercel dicht (fout 503). Controleer bij Settings → Deployment Protection dat het productieadres zonder
    Vercel-login te openen is.
 3. **Controle na de uitrol.** Een verkeerde code geeft "De toegangscode klopt niet"; de goede code met een foto
    geeft binnen een minuut een beoordeling; een foto van 8 MB werkt ook. Onder de beoordeling staat "Nog geen
    oordeel gegeven" (niet "niet bewaard"), en na het herladen van de pagina staat de beoordeling in het logboek en
-   opent hij met de foto's. Een proefbeoordeling van vóór de oefening kun je in de evaluatie herkennen aan de tijd.
+   opent hij met de foto's. Boven het logboek staat de oranje balk "Nu: proeven … Start de oefening".
 4. **Vangnet.** Zie `claude-project/LEESMIJ.md`.
 
-Rol op de dag van de oefening na 12:00 niets meer uit.
+Rol op de dag van de oefening na 12:00 niets meer uit: push dan dus ook niets meer naar `main`.
 
 ## Kosten en gegevens
 
