@@ -26,12 +26,18 @@ richten").
    beoordelingen voor iedereen met de toegangscode; een regel opent de beoordeling opnieuw, met de foto's, zodat het
    oordeel ook later nog kan. Het logboek is als CSV te downloaden. Het is de opbrengst van de pilot: de foto's met
    het oordeel worden na de oefening een testset voor de proef.
+6. **Proeven of oefening.** Het logboek heeft twee tabbladen. Bovenaan staat een schakelaar: "Start de oefening" en
+   "Oefening beëindigen" (elk met een tweede klik ter bevestiging). Een nieuwe beoordeling komt bij het deel dat op
+   dat moment aanstaat; naast de knop Beoordeel staat steeds waar hij terechtkomt. De stand staat op de server en
+   geldt dus meteen op elke laptop. Een beoordeling in het verkeerde deel zet je om met "Hoort bij" onder het
+   oordeel. Er wordt niets verborgen of gewist; de download bevat beide delen, met een kolom `deel`.
 
 ### Waar de gegevens staan
 
 - Op Vercel in een **private Vercel Blob-opslag** (`lib/opslag.js`): per beoordeling een map
-  `beoordelingen/<id>/` met `record.json` en de foto's. Alleen de functies van de app kunnen erbij, en alleen met
-  de toegangscode. Er is voor de pilot toestemming om de foto's te bewaren.
+  `beoordelingen/<id>/` met `record.json` en de foto's, en `instellingen/stand.json` met de stand van de schakelaar.
+  Alleen de functies van de app kunnen erbij, en alleen met de toegangscode. Er is voor de pilot toestemming om de
+  foto's te bewaren.
 - Lokaal (`npm run dev`) in de map `.lokaal-logboek/`, die niet in git komt.
 - Is er geen opslag gekoppeld, dan werkt de beoordeling wel, maar wordt er niets bewaard en zegt het scherm dat.
 - De serverlog krijgt per aanvraag één regel met de uitkomst en de tokenaantallen, nooit inhoud.
@@ -110,10 +116,6 @@ een telefoon laat meer zien.
    | --- | --- |
    | `DIJKWACHT_TOEGANGSCODE` | de gedeelde code voor de dijkpost; kies er een van minstens 16 tekens |
    | `DIJKWACHT_ANTHROPIC_KEY` | de sleutel uit stap 1 |
-   | `DIJKWACHT_OEFENING_START` | de starttijd van de oefening, bijvoorbeeld `2026-11-13T18:00` (Nederlandse tijd); niet gevoelig |
-
-   Vóór de starttijd toont het logboek alles en meldt het dat het proefbeoordelingen zijn. Vanaf de starttijd toont
-   het alleen wat sindsdien is beoordeeld: de oefening begint met een leeg logboek. De proeven blijven bewaard.
 
    **Opslag voor het logboek.** In het project: Storage → Create Storage → **Blob** → Continue. Kies bij de toegang
    **Private** (dat is achteraf niet te wijzigen) en als regio **Frankfurt (fra1)**, waar ook de functies draaien

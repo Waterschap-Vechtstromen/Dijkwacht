@@ -400,8 +400,29 @@ td:nth-child(1), td:nth-child(5) { white-space: nowrap; font-variant-numeric: ta
 }
 .uitlogboek { margin: 0; padding: 0.5rem 0.8rem; background: var(--water-soft); font-weight: 600; }
 td.is-leeg { color: oklch(45% 0.11 68); font-weight: 600; }
-.logdeel { margin: 0; padding: 0.45rem 0.8rem; font-size: 0.92rem; background: var(--water-soft); justify-self: start; }
-.logdeel[data-deel="proef"] { background: var(--serious-soft); }
+/* Trials or exercise: the switch above the log, the tabs, and the line next to the Beoordeel button. */
+.stand {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.6rem 1.2rem; flex-wrap: wrap;
+  padding: 0.7rem 0.9rem; background: var(--serious-soft); border: 1px solid oklch(80% 0.07 75);
+}
+.stand[data-oefening="true"] { background: var(--mild-soft); border-color: oklch(78% 0.07 152); }
+.stand__tekst { margin: 0; max-width: 46rem; font-size: 0.95rem; }
+.stand .knop { background: var(--sheet); }
+.stand .knop:hover { background: var(--ink); }
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--ink); }
+.tab {
+  font: 600 0.95rem var(--head); letter-spacing: 0.02em; color: var(--ink-soft);
+  background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px;
+  padding: 0.45rem 1rem 0.4rem; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--water); }
+.tab:hover { color: var(--ink); }
+.verstuur { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.komtbij { margin: 0; font-size: 0.9rem; font-weight: 600; padding: 0.3rem 0.6rem; background: var(--serious-soft); }
+.komtbij[data-oefening="true"] { background: var(--mild-soft); }
+.linkknop { font: inherit; font-weight: 400; color: var(--ink); background: none; border: 0; padding: 0 0 0 0.3rem; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+.oordeel__deel { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--ink-soft); }
+.oordeel__deel select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--sheet); color: var(--ink); }
 .logstand { margin: 0; font-size: 0.92rem; font-weight: 600; }
 .logstand:empty { display: none; }
 .logstand[data-soort="open"] { color: oklch(45% 0.11 68); }

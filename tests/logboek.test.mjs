@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleAssess } from "../lib/handler.js";
-import { handleLog, handlePhoto, handleVerdict } from "../lib/logboek.js";
+import { handleLog, handleMode, handlePart, handlePhoto, handleVerdict } from "../lib/logboek.js";
 import { fakeAnswer } from "../lib/nepmodel.js";
 import { archive, blobBucket, memoryBucket } from "../lib/opslag.js";
 import { KENNIS_VERSIE } from "../lib/prompt.js";
@@ -120,46 +120,71 @@ test("the log lists every assessment, newest first, as a summary without photos 
   assert.equal(row.melding, undefined);
 });
 
-/** Moves the time of a kept assessment, as if it was made then. */
-async function madeAt(store, id, time) {
-  const record = await store.readRecord(id);
-  await store.saveRecord({ ...record, tijd: time });
-}
+// ---------- Trials and the exercise ----------
 
-test("before the start of the exercise the log shows every assessment and says they are trials", async () => {
+const setMode = (deps, oefening, code = CODE) => handleMode(post("/api/stand", { code, oefening }), deps);
+
+test("until the exercise is started, a new assessment goes with the trials", async () => {
   const { store, deps } = setup();
-  const trial = await assessOnce(deps);
-  await madeAt(store, trial.id, "2026-11-13T10:00:00.000Z");
-  const env = { ...deps.env, DIJKWACHT_OEFENING_START: "2026-11-13T18:00+01:00" };
-  const now = () => Date.parse("2026-11-13T12:00:00Z");
-  const body = await (await handleLog(get("/api/logboek"), { ...deps, env, now })).json();
+  const body = await assessOnce(deps);
   assert.equal(body.deel, "proef");
-  assert.equal(body.vanaf, "2026-11-13T17:00:00.000Z");
-  assert.deepEqual(body.beoordelingen.map((row) => row.id), [trial.id]);
+  assert.equal((await store.readRecord(body.id)).deel, "proef");
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.deepEqual(log.stand, { oefening: false, sinds: null });
+  assert.equal(log.beoordelingen[0].deel, "proef");
 });
 
-test("from the start of the exercise the log shows only the assessments made since", async () => {
+test("once the exercise is started, new assessments go with the exercise, on every laptop", async () => {
   const { store, deps } = setup();
   const trial = await assessOnce(deps);
+  const response = await setMode(deps, true);
+  assert.equal(response.status, 200);
+  const stand = (await response.json()).stand;
+  assert.equal(stand.oefening, true);
+  assert.equal(typeof stand.sinds, "string");
+
   const real = await assessOnce(deps);
-  await madeAt(store, trial.id, "2026-11-13T16:59:00.000Z");
-  await madeAt(store, real.id, "2026-11-13T17:30:00.000Z");
-  const env = { ...deps.env, DIJKWACHT_OEFENING_START: "2026-11-13T18:00" }; // no offset: Dutch winter time
-  const now = () => Date.parse("2026-11-13T18:00:00Z");
-  const body = await (await handleLog(get("/api/logboek"), { ...deps, env, now })).json();
-  assert.equal(body.deel, "oefening");
-  assert.deepEqual(body.beoordelingen.map((row) => row.id), [real.id]);
+  assert.equal(real.deel, "oefening");
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.equal(log.stand.oefening, true);
+  assert.deepEqual(Object.fromEntries(log.beoordelingen.map((row) => [row.id, row.deel])), { [trial.id]: "proef", [real.id]: "oefening" });
+  assert.equal((await store.readRecord(trial.id)).deel, "proef", "starting the exercise changes nothing that was already kept");
 });
 
-test("without a start, or with one that is no time, the log shows everything", async () => {
+test("ending the exercise sends new assessments to the trials again", async () => {
   const { deps } = setup();
-  await assessOnce(deps);
-  for (const start of [undefined, "vrijdagavond"]) {
-    const env = { ...deps.env, DIJKWACHT_OEFENING_START: start };
-    const body = await (await handleLog(get("/api/logboek"), { ...deps, env })).json();
-    assert.equal(body.deel, "alles");
-    assert.equal(body.beoordelingen.length, 1);
-  }
+  await setMode(deps, true);
+  await setMode(deps, false);
+  assert.equal((await assessOnce(deps)).deel, "proef");
+});
+
+test("starting or ending the exercise needs the access code and a yes or no", async () => {
+  const { deps } = setup();
+  assert.equal((await setMode(deps, true, "fout")).status, 401);
+  assert.equal((await setMode(deps, "ja")).status, 400);
+});
+
+test("an assessment kept before there were parts counts as a trial", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  const { deel, ...old } = await store.readRecord(id);
+  await store.saveRecord(old);
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.equal(log.beoordelingen[0].deel, "proef");
+});
+
+test("an assessment can be moved to the other part, and nothing else changes", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  await handleVerdict(post("/api/oordeel", { code: CODE, id, oordeel: { nut: "ja" } }), deps);
+  const response = await handlePart(post("/api/deel", { code: CODE, id, deel: "oefening" }), deps);
+  assert.equal(response.status, 200);
+  const record = await store.readRecord(id);
+  assert.equal(record.deel, "oefening");
+  assert.equal(record.oordeel.nut, "ja");
+  assert.equal((await handlePart(post("/api/deel", { code: CODE, id, deel: "weg" }), deps)).status, 400);
+  assert.equal((await handlePart(post("/api/deel", { code: "fout", id, deel: "proef" }), deps)).status, 401);
+  assert.equal((await handlePart(post("/api/deel", { code: CODE, id: "00000000-0000-4000-8000-000000000000", deel: "proef" }), deps)).status, 404);
 });
 
 test("one assessment comes back whole, with the number of photos but not the photos themselves", async () => {

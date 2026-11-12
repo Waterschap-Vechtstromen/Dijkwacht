@@ -20,8 +20,12 @@ const state = {
   photos: [],
   /** The kept assessment on screen: { id, oordeel }, or null when it was not kept. */
   current: null,
-  /** The rows of the log, as the server gave them. */
+  /** The rows of the log, as the server gave them: trials and exercise together. */
   log: [],
+  /** The switch on the server: { oefening, sinds }; null until the log has been loaded once. */
+  stand: null,
+  /** The open tab of the log: "oefening" or "proef". */
+  tab: "proef",
   /** Object URLs of photos fetched from the server, freed when another assessment is shown. */
   fetched: [],
   timer: null,
@@ -373,7 +377,8 @@ async function assess() {
       show(null);
       freeFetched();
       renderAnswer(body, pole, sent);
-      showVerdict(body.bewaard ? { id: body.id, oordeel: null } : null);
+      showVerdict(body.bewaard ? { id: body.id, oordeel: null, deel: body.deel } : null);
+      if (body.deel) state.tab = body.deel;
       loadLog();
     } else {
       message = body?.fout ?? `De beoordeling is niet gelukt (fout ${response.status}). Probeer het opnieuw.`;
@@ -446,6 +451,8 @@ function showVerdict(current) {
   state.current = current;
   $("vragen-oordeel").hidden = !current;
   $("notitie").closest(".veld").hidden = !current;
+  $("deelrij").hidden = !current;
+  if (current) $("deelkeuze").value = current.deel;
   if (!current) {
     $("juistrij").hidden = true;
     verdictState("Deze beoordeling is niet bewaard, dus een oordeel kan niet worden vastgelegd.", "fout");
@@ -543,11 +550,22 @@ function logState(text, kind = "") {
   $("logstand").dataset.soort = kind;
 }
 
-/** The log as a table. A click anywhere on a row opens that assessment; the time is a button for the keyboard. */
+const PART_NAME = { oefening: "de oefening", proef: "de proeven" };
+
+/**
+ * The log as a table, for the tab that is open (exercise or trials). A click anywhere on a row opens that assessment;
+ * the time is a button for the keyboard.
+ */
 function renderLog() {
+  const shown = state.log.filter((row) => row.deel === state.tab);
+  for (const tab of document.querySelectorAll(".tab")) {
+    const count = state.log.filter((row) => row.deel === tab.dataset.deel).length;
+    tab.textContent = `${tab.dataset.deel === "oefening" ? "Oefening" : "Proeven"} (${count})`;
+    tab.setAttribute("aria-selected", String(tab.dataset.deel === state.tab));
+  }
   const table = $("logtabel");
-  table.hidden = state.log.length === 0;
-  const rows = state.log.map((row) => {
+  table.hidden = shown.length === 0;
+  const rows = shown.map((row) => {
     const line = document.createElement("tr");
     line.classList.toggle("is-open", row.id === state.current?.id);
     const open = document.createElement("button");
@@ -575,33 +593,103 @@ function renderLog() {
   });
   table.querySelector("tbody").replaceChildren(...rows);
 
-  if (state.log.length > 0) {
-    const open = state.log.filter((row) => missing(row.oordeel).length > 0).length;
-    const count = state.log.length === 1 ? "1 beoordeling" : `${state.log.length} beoordelingen`;
+  if (shown.length === 0) {
+    logState(`Nog geen beoordelingen bij ${PART_NAME[state.tab]}.`);
+  } else {
+    const open = shown.filter((row) => missing(row.oordeel).length > 0).length;
+    const count = shown.length === 1 ? "1 beoordeling" : `${shown.length} beoordelingen`;
     logState(open === 0 ? `${count}, alle met een oordeel.` : `${count}, waarvan ${open} nog zonder volledig oordeel.`, open ? "open" : "");
   }
 }
 
-/** Fetches the log from the server. Without a code, or when the store is not set up, it says so. */
-/** Says whether the log shows the trials before the exercise or the exercise itself (DIJKWACHT_OEFENING_START). */
-function showPart({ deel, vanaf }) {
-  const line = $("logdeel");
-  line.hidden = !vanaf;
-  if (!vanaf) return;
-  const start = new Date(vanaf).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  line.dataset.deel = deel;
-  line.textContent =
-    deel === "proef"
-      ? `Dit zijn proefbeoordelingen. Op ${start} begint het logboek van de oefening leeg; de proeven blijven bewaard, maar staan er dan niet meer in.`
-      : `Logboek van de oefening, vanaf ${start}.`;
+// ---------- Trials or exercise ----------
+
+const dayAndTime = (iso) => new Date(iso).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Shows where new assessments go: in the switch above the log and next to the Beoordeel button. */
+function showMode(stand) {
+  state.stand = stand;
+  const running = stand.oefening;
+  $("stand").hidden = false;
+  $("stand").dataset.oefening = String(running);
+  $("standtekst").textContent = running
+    ? `Nu: de oefening, gestart ${dayAndTime(stand.sinds)}. Nieuwe beoordelingen komen bij de oefening. Is de oefening voorbij? Klik dan op "Oefening beëindigen".`
+    : `Nu: proeven. Nieuwe beoordelingen komen bij de proeven. Begint de oefening? Klik dan op "Start de oefening".`;
+  resetModeButton();
+  $("komtbijtekst").textContent = `Komt bij: ${PART_NAME[running ? "oefening" : "proef"]}`;
+  $("komtbij").dataset.oefening = String(running);
+  $("komtbij").hidden = false;
 }
 
+function resetModeButton() {
+  const button = $("standknop");
+  clearTimeout(button.wacht);
+  button.dataset.zeker = "";
+  button.disabled = false;
+  button.textContent = state.stand?.oefening ? "Oefening beëindigen" : "Start de oefening";
+}
+
+/** Starting or ending the exercise takes two clicks, so a slip of the mouse changes nothing. */
+async function switchMode() {
+  const button = $("standknop");
+  if (button.dataset.zeker !== "ja") {
+    button.dataset.zeker = "ja";
+    button.textContent = state.stand?.oefening ? "Zeker? Klik nog een keer om te beëindigen" : "Zeker? Klik nog een keer om te starten";
+    button.wacht = setTimeout(resetModeButton, 5000);
+    return;
+  }
+  clearTimeout(button.wacht);
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/stand", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: $("code").value, oefening: !state.stand?.oefening }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.fout ?? `fout ${response.status}`);
+    showMode(body.stand);
+    state.tab = body.stand.oefening ? "oefening" : "proef";
+    renderLog();
+  } catch (error) {
+    resetModeButton();
+    logState(`Dat lukte niet: ${error.message}`, "fout");
+  }
+}
+
+/** Moves the assessment on screen to the trials or to the exercise. */
+async function movePart(deel) {
+  const current = state.current;
+  if (!current) return;
+  try {
+    const response = await fetch("/api/deel", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: $("code").value, id: current.id, deel }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.fout ?? `fout ${response.status}`);
+    current.deel = deel;
+    const row = state.log.find((item) => item.id === current.id);
+    if (row) row.deel = deel;
+    state.tab = deel;
+    renderLog();
+    verdictState(`Verplaatst naar ${PART_NAME[deel]}.`, "klaar");
+  } catch (error) {
+    $("deelkeuze").value = current.deel;
+    verdictState(`Niet verplaatst: ${error.message}`, "fout");
+  }
+}
+
+/** Fetches the log and the switch from the server. Without a code, or when the store is not set up, it says so. */
 async function loadLog() {
   try {
     const body = await (await getWithCode("/api/logboek")).json();
-    showPart(body);
+    const first = state.stand === null;
+    showMode(body.stand);
+    if (first) state.tab = body.stand.oefening ? "oefening" : "proef";
     state.log = body.beoordelingen;
-    if (state.log.length === 0) logState("Nog geen beoordelingen.");
+    $("tabs").hidden = false;
     renderLog();
   } catch (error) {
     if (error.status === 401) logState("Vul rechtsboven de toegangscode in om het logboek te zien.", "open");
@@ -626,7 +714,7 @@ async function openRow(id) {
     state.fetched = photos;
     show(null);
     renderAnswer(record.antwoord, record.dijkpaal, photos);
-    showVerdict({ id: record.id, oordeel: record.oordeel });
+    showVerdict({ id: record.id, oordeel: record.oordeel, deel: record.deel });
     $("uitlogboek").textContent = `Uit het logboek: de beoordeling van ${when(record)}${record.dijkpaal ? `, ${record.dijkpaal}` : ""}. Je oordeel kun je hieronder geven of aanpassen.`;
     $("uitlogboek").hidden = false;
   } catch (error) {
@@ -635,6 +723,7 @@ async function openRow(id) {
 }
 
 const CSV_COLUMNS = [
+  ["deel", (row) => row.deel],
   ["tijd", (row) => row.tijd],
   ["dijkpaal", (row) => row.dijkpaal],
   ["fotos", (row) => row.fotos],
@@ -734,6 +823,22 @@ function start() {
     loadLog();
   });
   $("vernieuw").addEventListener("click", loadLog);
+  $("standknop").addEventListener("click", switchMode);
+  $("komtbijwijzig").addEventListener("click", () => {
+    $("stand").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" });
+    $("standknop").focus({ preventScroll: true });
+  });
+  for (const tab of document.querySelectorAll(".tab")) {
+    tab.addEventListener("click", () => {
+      state.tab = tab.dataset.deel;
+      renderLog();
+    });
+  }
+  $("deelkeuze").addEventListener("change", (event) => movePart(event.target.value));
+  // Back from another window or from sleep: fetch the switch again, another laptop may have started the exercise.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !state.busy) loadLog();
+  });
   $("download").addEventListener("click", downloadLog);
 
   loadLog();

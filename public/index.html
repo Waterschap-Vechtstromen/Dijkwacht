@@ -43,7 +43,13 @@
       </label>
 
       <p id="invoerfout" class="fout" role="alert" hidden></p>
-      <button id="beoordeel" class="knop knop--hoofd" type="submit">Beoordeel</button>
+      <div class="verstuur">
+        <button id="beoordeel" class="knop knop--hoofd" type="submit">Beoordeel</button>
+        <p id="komtbij" class="komtbij" hidden>
+          <span id="komtbijtekst"></span>
+          <button id="komtbijwijzig" class="linkknop" type="button">wijzigen</button>
+        </p>
+      </div>
       <p class="klein">
         De foto's gaan naar Claude (Anthropic) en worden met de beoordeling bewaard in de afgeschermde opslag van de
         pilot. Gebruik geen foto's waarop mensen herkenbaar zijn of kentekens en huisnummers te lezen zijn.
@@ -222,6 +228,13 @@
             <span>Notitie <em>(als je iets kwijt wilt)</em></span>
             <input id="notitie" type="text" maxlength="300" autocomplete="off">
           </label>
+          <label id="deelrij" class="oordeel__deel">
+            <span>Hoort bij</span>
+            <select id="deelkeuze">
+              <option value="oefening">de oefening</option>
+              <option value="proef">de proeven</option>
+            </select>
+          </label>
         </section>
 
         <dl class="rijen">
@@ -258,17 +271,24 @@
 
   <section class="logboek" aria-labelledby="logkop">
     <div class="logboek__kop">
-      <h2 id="logkop">Logboek van deze oefening</h2>
+      <h2 id="logkop">Logboek</h2>
       <div class="logboek__knoppen">
         <button id="vernieuw" class="knop knop--licht" type="button">Vernieuwen</button>
         <button id="download" class="knop knop--stil" type="button">Download (CSV)</button>
       </div>
     </div>
+    <div id="stand" class="stand" hidden>
+      <p id="standtekst" class="stand__tekst"></p>
+      <button id="standknop" class="knop knop--licht" type="button"></button>
+    </div>
     <p class="klein">
-      Alle beoordelingen van deze oefening, met de foto's, voor iedereen met de toegangscode. Klik op een regel om
-      een beoordeling terug te zien en je oordeel te geven of aan te passen.
+      Alle beoordelingen, met de foto's, voor iedereen met de toegangscode. Klik op een regel om een beoordeling terug
+      te zien en je oordeel te geven of aan te passen.
     </p>
-    <p id="logdeel" class="logdeel" hidden></p>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Deel van het logboek" hidden>
+      <button id="tab-oefening" class="tab" type="button" role="tab" data-deel="oefening" aria-selected="false">Oefening</button>
+      <button id="tab-proef" class="tab" type="button" role="tab" data-deel="proef" aria-selected="true">Proeven</button>
+    </div>
     <p id="logstand" class="logstand" role="status"></p>
     <div class="tabelvak">
       <table id="logtabel" hidden>
