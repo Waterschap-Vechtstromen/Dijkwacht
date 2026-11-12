@@ -44,7 +44,7 @@
 
       <p id="invoerfout" class="fout" role="alert" hidden></p>
       <button id="beoordeel" class="knop knop--hoofd" type="submit">Beoordeel</button>
-      <p class="klein">De foto's gaan naar Claude (Anthropic) en worden hier niet bewaard.</p>
+      <p class="klein">De foto's gaan naar Claude (Anthropic). Met de beoordeling worden ze in deze browser bewaard, zodat je ze in het logboek terugziet.</p>
     </form>
 
     <section class="uitkomst" aria-labelledby="uitkomstkop">
@@ -170,6 +170,7 @@
       </div>
 
       <article id="blad" class="blad" hidden>
+        <p id="uitlogboek" class="uitlogboek" hidden></p>
         <p id="nep" class="nep" hidden>
           Voorbeeldantwoord: er is geen API-sleutel ingesteld. Dit antwoord zegt niets over de foto.
         </p>
@@ -258,10 +259,12 @@
         <button id="wissen" class="knop knop--stil" type="button">Logboek wissen</button>
       </div>
     </div>
-    <p id="logleeg" class="klein">
-      Elke beoordeling komt hier te staan, met jouw oordeel erbij. Het logboek staat alleen in deze browser; foto's
-      en meldingsteksten staan er niet in. Stuur het na de oefening op met "Download logboek".
+    <p class="klein">
+      Elke beoordeling komt hier te staan, met jouw oordeel erbij. Klik op een regel om de beoordeling met de foto's
+      terug te zien en je oordeel aan te passen. Alles staat alleen in deze browser. Stuur na de oefening het logboek
+      op met "Download logboek" (een tabel, zonder foto's) en wis het daarna: dan zijn ook de foto's weg.
     </p>
+    <p id="logmelding" class="fout" role="status" hidden></p>
     <div class="tabelvak">
       <table id="logtabel" hidden>
         <thead>

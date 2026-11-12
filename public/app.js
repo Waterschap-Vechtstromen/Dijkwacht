@@ -1,6 +1,7 @@
 // The screen of the pilot: photos in, an assessment out, and a log of the coordinator's verdicts.
 // Everything the model wrote is put on the page as text (textContent), never as HTML.
 
+import { findAssessment, keepAssessment, wipeAssessments } from "./archief.js";
 import { mechanismKey, zoneLit } from "./profiel.js";
 
 const MAX_PHOTOS = 3;
@@ -20,6 +21,8 @@ const state = {
   /** The log entry of the assessment on screen. */
   current: null,
   timer: null,
+  /** True while an assessment is on its way; an old one is then not opened over it. */
+  busy: false,
 };
 
 // ---------- Storage (may be blocked or full; the tool works without it) ----------
@@ -335,6 +338,7 @@ function renderAnswer(result, pole, sources = []) {
   for (const button of document.querySelectorAll("[data-oordeel]")) button.setAttribute("aria-pressed", "false");
   $("notitie").value = "";
   $("bewaard").textContent = "";
+  $("uitlogboek").hidden = true;
   $("blad").hidden = false;
   reveal();
   showConfidence(answer.betrouwbaarheid);
@@ -379,6 +383,8 @@ async function assess() {
   }
 
   const started = Date.now();
+  state.busy = true;
+  $("logmelding").hidden = true;
   $("beoordeel").disabled = true;
   $("blad").hidden = true;
   resetStage();
@@ -411,6 +417,9 @@ async function assess() {
       log = [state.current, ...log];
       saveLog(log);
       renderLog();
+      keepAssessment({ id: state.current.id, result: body, pole, photos: sent }).catch(() => {
+        $("bewaard").textContent = "Deze browser kon de foto's niet bewaren. In het logboek staat alleen de samenvatting.";
+      });
     } else {
       message = body?.fout ?? `De beoordeling is niet gelukt (fout ${response.status}). Probeer het opnieuw.`;
       if (body?.reden) message += ` Reden: ${body.reden}.`;
@@ -420,6 +429,7 @@ async function assess() {
     message = "Er is geen verbinding met de server. Controleer het netwerk en probeer het opnieuw.";
   } finally {
     clearInterval(state.timer);
+    state.busy = false;
     $("beoordeel").disabled = false;
   }
   if (message) {
@@ -438,21 +448,67 @@ function updateCurrent(change) {
   $("bewaard").textContent = "Bewaard in het logboek.";
 }
 
+const clock = (entry) => new Date(entry.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+
+/** The log as a table. A click anywhere on a row opens that assessment; the time is a button for the keyboard. */
 function renderLog() {
   const table = $("logtabel");
   table.hidden = log.length === 0;
-  $("logleeg").hidden = log.length > 0;
   const rows = log.map((entry) => {
     const row = document.createElement("tr");
-    const time = new Date(entry.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-    for (const value of [time, entry.dijkpaal, entry.schadebeeld, entry.ernst, `${entry.betrouwbaarheid}%`, entry.oordeel || "nog geen oordeel", entry.notitie]) {
+    row.classList.toggle("is-open", entry === state.current);
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "logopen";
+    open.textContent = clock(entry);
+    open.setAttribute("aria-label", `Beoordeling van ${clock(entry)} openen`);
+    const first = document.createElement("td");
+    first.append(open);
+    row.append(first);
+    for (const value of [entry.dijkpaal, entry.schadebeeld, entry.ernst, `${entry.betrouwbaarheid}%`, entry.oordeel || "nog geen oordeel", entry.notitie]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
     }
+    row.addEventListener("click", () => openEntry(entry.id));
     return row;
   });
   table.querySelector("tbody").replaceChildren(...rows);
+}
+
+function logMessage(text) {
+  $("logmelding").textContent = text;
+  $("logmelding").hidden = false;
+}
+
+/** Puts an earlier assessment back on screen, with its photos and the verdict given so far, which can still change. */
+async function openEntry(id) {
+  $("logmelding").hidden = true;
+  const entry = log.find((item) => item.id === id);
+  let record;
+  try {
+    record = await findAssessment(id);
+  } catch {
+    /* the browser storage cannot be read; handled as not stored */
+  }
+  if (state.busy) {
+    logMessage("Er loopt een beoordeling. Open deze regel als die klaar is.");
+    return;
+  }
+  if (!entry || !record) {
+    logMessage(`Van de beoordeling van ${entry ? clock(entry) : "deze regel"} zijn de foto's en de tekst niet bewaard. Alleen de regel in het logboek is er.`);
+    return;
+  }
+  show(null);
+  renderAnswer(record.result, record.pole, record.photos);
+  state.current = entry;
+  for (const button of document.querySelectorAll("[data-oordeel]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.oordeel === entry.oordeel));
+  }
+  $("notitie").value = entry.notitie ?? "";
+  $("uitlogboek").textContent = `Uit het logboek: de beoordeling van ${clock(entry)}. Je oordeel kun je hieronder nog aanpassen.`;
+  $("uitlogboek").hidden = false;
+  renderLog();
 }
 
 /** The log as CSV for Excel in Dutch: semicolons, a byte order mark, quotes doubled. */
@@ -488,6 +544,10 @@ function wipeLog(button) {
   log = [];
   state.current = null;
   saveLog(log);
+  wipeAssessments().catch(() => {
+    /* nothing stored, or the storage cannot be reached */
+  });
+  $("logmelding").hidden = true;
   renderLog();
   button.dataset.zeker = "";
   button.textContent = "Logboek wissen";

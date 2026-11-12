@@ -18,11 +18,14 @@ uitrol naar Vercel en de proef met echte foto's (zie "Nog in te richten").
    met het handboek als naslag.
 3. Het antwoord komt terug in een vaste vorm (`lib/schema.js`): het model kiest uit de 27 schadebeelden en de
    14 noodmaatregelen van het handboek.
-4. De coördinator geeft aan of de beoordeling klopt. Dat komt in een logboek in zijn browser, te downloaden als CSV.
-   Dat logboek is de opbrengst van de pilot.
+4. De coördinator geeft aan of de beoordeling klopt. Dat komt in een logboek in de browser, te downloaden als CSV.
+   Dat logboek is de opbrengst van de pilot. Een regel in het logboek opent de beoordeling opnieuw, met de foto's,
+   zodat de coördinator zijn oordeel ook later nog kan geven of aanpassen.
 
-De app bewaart geen foto's en geen meldingen. De serverlog krijgt per aanvraag één regel met de uitkomst en de
-tokenaantallen, nooit inhoud.
+De server bewaart geen foto's en geen meldingen. De serverlog krijgt per aanvraag één regel met de uitkomst en de
+tokenaantallen, nooit inhoud. De browser van de coördinator bewaart wel elke beoordeling met de foto's (IndexedDB,
+`public/archief.js`); daar is voor de pilot toestemming voor. De CSV bevat geen foto's. "Logboek wissen" haalt alles
+weg; doe dat na de oefening, nadat het logboek is gedownload.
 
 Kennisbasis: het Handboek dijkbewaking, Waarnemen 2018 (STOWA 2018-20), te vinden op stowa.nl. De PDF zelf staat
 niet in deze repository.
