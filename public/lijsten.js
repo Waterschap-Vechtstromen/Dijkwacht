@@ -4,6 +4,7 @@
 export const KEUZES = {
   schadebeeld: [["klopt", "Ja"], ["klopt niet", "Nee"]],
   ernst: [["klopt", "Ja"], ["te zwaar", "Te zwaar"], ["te licht", "Te licht"]],
+  plek: [["klopt", "Ja"], ["deels", "Deels"], ["klopt niet", "Nee"]],
   nut: [["ja", "Ja"], ["een beetje", "Een beetje"], ["nee", "Nee"]],
   juist_schadebeeld: [
     "weet ik niet",
@@ -44,5 +45,6 @@ export const KEUZES = {
 export const VRAGEN = [
   ["schadebeeld", "Klopt het schadebeeld?"],
   ["ernst", "Klopt de ernst?"],
+  ["plek", "Klopt de aangewezen plek?"],
   ["nut", "Had je hier iets aan?"],
 ];

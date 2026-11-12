@@ -2,6 +2,7 @@
 // every assessment with its photos (lib/opslag.js); this page keeps nothing but the access code for the session.
 // Everything the model wrote is put on the page as text (textContent), never as HTML.
 
+import { MAX_PER_PHOTO, drawnBox, moveBox, resizeBox, sameBoxes } from "./kaders.js";
 import { KEUZES, VRAGEN } from "./lijsten.js";
 import { mechanismKey, zoneLit } from "./profiel.js";
 
@@ -256,12 +257,110 @@ function reveal() {
   sheet.classList.add("is-nieuw");
 }
 
-/** The assessed photos, with a red box where the model points out the damage. The boxes are numbered across photos. */
-function showPhotos(sources, markings) {
+// ---------- The photos and the marked places ----------
+
+/**
+ * What stands above the sheet: the photos, the boxes of the model, and the boxes on screen (those of the model, or the
+ * ones a person corrected). While the boxes are being adjusted, `editing` holds them as they were before.
+ */
+const view = { sources: [], model: [], boxes: [], adjusted: false, editing: null, selected: -1 };
+
+const CORNERS = ["nw", "ne", "sw", "se"];
+const copyBoxes = (boxes) => boxes.map((box) => ({ ...box }));
+
+/** Puts a box on its place: in percent of the photo, through CSS variables (the CSP allows no inline style). */
+function placeBox(element, marking) {
+  element.style.setProperty("--l", `${marking.links}%`);
+  element.style.setProperty("--t", `${marking.boven}%`);
+  element.style.setProperty("--w", `${marking.breedte}%`);
+  element.style.setProperty("--h", `${marking.hoogte}%`);
+}
+
+/** One box on a photo. While adjusting, the chosen box also gets a grip on each corner and a cross to remove it. */
+function boxElement(marking, index, number) {
+  const box = document.createElement("span");
+  box.className = "plek";
+  box.dataset.index = String(index);
+  placeBox(box, marking);
+  box.style.setProperty("--i", number);
+  const tag = document.createElement("span");
+  tag.className = "plek__nr";
+  tag.textContent = String(number);
+  box.append(tag);
+  if (!view.editing) return box;
+
+  box.tabIndex = 0;
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", `Kader ${number}: ${marking.wat}. Pijltjes verplaatsen het, Delete haalt het weg.`);
+  if (index === view.selected) {
+    box.classList.add("is-gekozen");
+    for (const corner of CORNERS) {
+      const grip = document.createElement("span");
+      grip.className = "plek__greep";
+      grip.dataset.hoek = corner;
+      box.append(grip);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "plek__weg";
+    remove.title = "Kader weghalen";
+    remove.setAttribute("aria-label", `Kader ${number} weghalen`);
+    remove.append(crossIcon());
+    box.append(remove);
+  }
+  return box;
+}
+
+function boxCaption() {
+  if (view.editing) {
+    return "Sleep een kader om het te verplaatsen; trek aan een hoek om het groter of kleiner te maken. Sleep over de foto voor een nieuw kader. Het kruisje haalt een kader weg.";
+  }
+  const count = view.model.length;
+  if (view.adjusted) {
+    return `Plek aangepast door de coördinator. Het model wees ${count === 0 ? "geen plek" : count === 1 ? "1 plek" : `${count} plekken`} aan.`;
+  }
+  return count ? "Rood: de plek van de schade, bij benadering aangewezen door het model." : "Het model heeft geen plek op de foto aangewezen.";
+}
+
+/** The buttons under the photos. Adjusting is only for an assessment that was kept: the boxes go to the server. */
+function paintBoxTools() {
+  const kept = Boolean(state.current) && view.sources.length > 0;
+  const editing = view.editing !== null;
+  $("plekaanpassen").hidden = editing || !kept;
+  $("plekklaar").hidden = !editing;
+  $("plekannuleer").hidden = !editing;
+  $("plekmodel").hidden = editing || !kept || !view.adjusted;
+  $("plekuitleg").textContent = boxCaption();
+}
+
+/** Draws the boxes on the photos that are on screen, numbered across the photos, and the legend under them. */
+function drawBoxes() {
   const row = $("fotorij");
-  row.dataset.aantal = String(sources.length);
+  row.classList.toggle("is-bewerken", view.editing !== null);
   let number = 0;
   const labels = [];
+  for (const [photo, frame] of [...row.children].entries()) {
+    for (const old of frame.querySelectorAll(".plek")) old.remove();
+    view.boxes.forEach((marking, index) => {
+      if (marking.foto !== photo + 1) return;
+      number += 1;
+      labels.push(marking.wat);
+      frame.append(boxElement(marking, index, number));
+    });
+  }
+  fillList("plekken", labels, "");
+  $("plekken").hidden = labels.length === 0;
+  paintBoxTools();
+  if (view.editing && view.selected >= 0) row.querySelector(".plek.is-gekozen")?.focus({ preventScroll: true });
+}
+
+/** The assessed photos with the place of the damage: as the model pointed it out, or as a person corrected it. */
+function showPhotos(sources, model, corrected = null) {
+  Object.assign(view, { sources, model, boxes: copyBoxes(corrected ?? model), adjusted: corrected !== null, editing: null, selected: -1 });
+  $("plekfout").hidden = true;
+  const row = $("fotorij");
+  row.dataset.aantal = String(sources.length);
+  row.classList.remove("is-rustig");
   row.replaceChildren(
     ...sources.map((source, index) => {
       const frame = document.createElement("div");
@@ -269,36 +368,183 @@ function showPhotos(sources, markings) {
       const image = document.createElement("img");
       image.src = source;
       image.alt = sources.length === 1 ? "De beoordeelde foto" : `Beoordeelde foto ${index + 1}`;
+      image.draggable = false;
       frame.append(image);
-      for (const marking of markings.filter((item) => item.foto === index + 1)) {
-        number += 1;
-        labels.push(marking.wat);
-        const box = document.createElement("span");
-        box.className = "plek";
-        box.style.setProperty("--l", `${marking.links}%`);
-        box.style.setProperty("--t", `${marking.boven}%`);
-        box.style.setProperty("--w", `${marking.breedte}%`);
-        box.style.setProperty("--h", `${marking.hoogte}%`);
-        box.style.setProperty("--i", number);
-        const tag = document.createElement("span");
-        tag.className = "plek__nr";
-        tag.textContent = String(number);
-        box.append(tag);
-        frame.append(box);
-      }
       return frame;
     }),
   );
-  fillList("plekken", labels, "");
-  $("plekken").hidden = labels.length === 0;
-  $("plekuitleg").textContent = labels.length
-    ? "Rood: de plek van de schade, bij benadering aangewezen door het model."
-    : "Het model heeft geen plek op de foto aangewezen.";
+  drawBoxes();
 }
 
-function renderAnswer(result, pole, sources = []) {
+// ---------- Adjusting the places ----------
+
+function startAdjusting() {
+  view.editing = copyBoxes(view.boxes);
+  view.selected = view.boxes.length ? 0 : -1;
+  $("plekfout").hidden = true;
+  $("fotorij").classList.add("is-rustig"); // the boxes no longer fade in on every redraw
+  drawBoxes();
+}
+
+function stopAdjusting(boxes) {
+  view.boxes = boxes;
+  view.editing = null;
+  view.selected = -1;
+  drawBoxes();
+}
+
+/** Where the pointer is, in percent of the photo in this frame. */
+function pointIn(frame, event) {
+  const rect = frame.querySelector("img").getBoundingClientRect();
+  return { x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 };
+}
+
+/**
+ * A press on a photo while adjusting: on a grip it resizes, on a box it moves, on the bare photo it draws a new box.
+ * The frame captures the pointer, so mouse, pen and finger work alike and the drag goes on outside the photo.
+ */
+function startDrag(event) {
+  if (!view.editing || event.button > 0 || event.target.closest(".plek__weg")) return;
+  const frame = event.target.closest(".fotokader");
+  if (!frame) return;
+  event.preventDefault();
+  const photo = [...$("fotorij").children].indexOf(frame) + 1;
+  const start = pointIn(frame, event);
+  const hit = event.target.closest(".plek");
+  const corner = event.target.closest(".plek__greep")?.dataset.hoek;
+  const drag = { kind: "draw", box: null, element: null, index: -1, from: null };
+
+  if (hit) {
+    drag.index = Number(hit.dataset.index);
+    drag.kind = corner ?? "move";
+    drag.from = { ...view.boxes[drag.index] };
+    if (view.selected !== drag.index) {
+      view.selected = drag.index;
+      drawBoxes();
+    }
+    drag.element = frame.querySelector(`.plek[data-index="${drag.index}"]`);
+  } else {
+    if (view.boxes.filter((box) => box.foto === photo).length >= MAX_PER_PHOTO) {
+      $("plekfout").textContent = `Hoogstens ${MAX_PER_PHOTO} kaders per foto. Haal er eerst een weg.`;
+      $("plekfout").hidden = false;
+      return;
+    }
+    drag.element = document.createElement("span");
+    drag.element.className = "plek is-nieuw";
+    drag.element.hidden = true;
+    frame.append(drag.element);
+  }
+
+  const move = (now) => {
+    const point = pointIn(frame, now);
+    const dx = point.x - start.x;
+    const dy = point.y - start.y;
+    if (drag.kind === "draw") drag.box = drawnBox(photo, start.x, start.y, point.x, point.y);
+    else drag.box = drag.kind === "move" ? moveBox(drag.from, dx, dy) : resizeBox(drag.from, drag.kind, dx, dy);
+    drag.element.hidden = !drag.box;
+    if (drag.box) placeBox(drag.element, drag.box);
+  };
+  const end = (last) => {
+    frame.removeEventListener("pointermove", move);
+    frame.removeEventListener("pointerup", end);
+    frame.removeEventListener("pointercancel", end);
+    if (last.type === "pointerup" && drag.box) {
+      if (drag.kind === "draw") view.selected = view.boxes.push(drag.box) - 1;
+      else view.boxes[drag.index] = drag.box;
+      $("plekfout").hidden = true;
+    }
+    drawBoxes(); // also takes the box that was being drawn away again
+  };
+  try {
+    frame.setPointerCapture(event.pointerId);
+  } catch {
+    /* without capture the drag still works as long as the pointer stays on the photo */
+  }
+  frame.addEventListener("pointermove", move);
+  frame.addEventListener("pointerup", end);
+  frame.addEventListener("pointercancel", end);
+}
+
+function removeBox(index) {
+  view.boxes.splice(index, 1);
+  view.selected = Math.min(index, view.boxes.length - 1);
+  drawBoxes();
+}
+
+/** The keyboard on a box while adjusting: arrows move it, Shift with arrows resizes it, Delete removes it. */
+function boxKey(event) {
+  const element = event.target.closest?.(".plek");
+  if (!view.editing || !element || event.target !== element) return;
+  const index = Number(element.dataset.index);
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (step) {
+    event.preventDefault();
+    view.boxes[index] = event.shiftKey ? resizeBox(view.boxes[index], "se", ...step) : moveBox(view.boxes[index], ...step);
+    view.selected = index;
+    drawBoxes();
+  } else if (event.key === "Delete" || event.key === "Backspace") {
+    event.preventDefault();
+    removeBox(index);
+  }
+}
+
+/** Keeps the corrected places with the assessment; null goes back to what the model pointed out. */
+async function savePlaces(places) {
+  const current = state.current;
+  if (!current) return;
+  const buttons = ["plekklaar", "plekannuleer", "plekmodel"].map($);
+  for (const button of buttons) button.disabled = true;
+  $("plekfout").hidden = true;
+  try {
+    const response = await fetch("/api/plekken", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: $("code").value, id: current.id, plekken: places }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.fout ?? `fout ${response.status}`);
+    if (state.current !== current) return; // another assessment is on screen by now
+    view.adjusted = body.plekken !== null;
+    stopAdjusting(copyBoxes(body.plekken ?? view.model));
+    const row = state.log.find((item) => item.id === current.id);
+    if (row) row.plekken = body.plekken ? body.plekken.length : null;
+    renderLog();
+  } catch (error) {
+    // The adjusting stays open, so nothing that was drawn is lost.
+    $("plekfout").textContent = `De plekken zijn niet bewaard: ${error.message} Probeer het opnieuw.`;
+    $("plekfout").hidden = false;
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+function wireBoxes() {
+  const row = $("fotorij");
+  row.addEventListener("pointerdown", startDrag);
+  row.addEventListener("keydown", boxKey);
+  row.addEventListener("click", (event) => {
+    const remove = event.target.closest(".plek__weg");
+    if (remove && view.editing) removeBox(Number(remove.closest(".plek").dataset.index));
+  });
+  row.addEventListener("focusin", (event) => {
+    const element = event.target.closest?.(".plek");
+    if (!view.editing || !element || event.target !== element) return;
+    const index = Number(element.dataset.index);
+    if (index !== view.selected) {
+      view.selected = index;
+      drawBoxes();
+    }
+  });
+  $("plekaanpassen").addEventListener("click", startAdjusting);
+  $("plekannuleer").addEventListener("click", () => stopAdjusting(view.editing));
+  $("plekklaar").addEventListener("click", () => (sameBoxes(view.boxes, view.editing) ? stopAdjusting(view.editing) : savePlaces(view.boxes)));
+  $("plekmodel").addEventListener("click", () => savePlaces(null));
+}
+
+/** Shows an assessment. `corrected` holds the places as a person corrected them, when someone did. */
+function renderAnswer(result, pole, sources = [], corrected = null) {
   const answer = result.beoordeling;
-  showPhotos(sources, answer.markeringen ?? []);
+  showPhotos(sources, answer.markeringen ?? [], corrected);
   $("nep").hidden = !result.nep;
   $("schadebeeld").textContent = answer.schadebeeld;
   $("bron").textContent = result.handboek
@@ -377,7 +623,7 @@ async function assess() {
       show(null);
       freeFetched();
       renderAnswer(body, pole, sent);
-      showVerdict(body.bewaard ? { id: body.id, oordeel: null, deel: body.deel } : null);
+      showVerdict(body.bewaard ? { id: body.id, oordeel: null, deel: body.deel, markeringen: body.beoordeling.markeringen?.length ?? 0 } : null);
       if (body.deel) state.tab = body.deel;
       loadLog();
     } else {
@@ -418,9 +664,14 @@ function freeFetched() {
 
 // ---------- The verdict ----------
 
-/** What is still to be chosen, as words for the line above the questions. */
-function missing(verdict) {
-  const open = VRAGEN.filter(([name]) => !verdict?.[name]).map(([name]) => ({ schadebeeld: "schadebeeld", ernst: "ernst", nut: "of je er iets aan had" })[name]);
+const QUESTION_WORDS = { schadebeeld: "schadebeeld", ernst: "ernst", plek: "de plek", nut: "of je er iets aan had" };
+
+/**
+ * What is still to be chosen, as words for the line above the questions. The question about the place only counts
+ * when the model pointed one out (`marked`).
+ */
+function missing(verdict, marked) {
+  const open = VRAGEN.filter(([name]) => !verdict?.[name] && (name !== "plek" || marked)).map(([name]) => QUESTION_WORDS[name]);
   if (verdict?.schadebeeld === "klopt niet" && !verdict.juist_schadebeeld) open.push("wat het wel is");
   return open;
 }
@@ -440,7 +691,9 @@ function paintVerdict() {
   $("juistrij").hidden = verdict.schadebeeld !== "klopt niet";
   $("juist").value = verdict.juist_schadebeeld ?? "";
   if (document.activeElement !== $("notitie")) $("notitie").value = verdict.notitie ?? "";
-  const open = missing(state.current?.oordeel);
+  const marked = state.current.markeringen > 0;
+  $("vraag-plek").parentElement.hidden = !marked;
+  const open = missing(state.current.oordeel, marked);
   if (open.length === 0) verdictState("Bewaard in het logboek.", "klaar");
   else if (!state.current.oordeel) verdictState("Nog geen oordeel gegeven.", "open");
   else verdictState(`Bewaard. Nog te kiezen: ${open.join(", ")}.`, "open");
@@ -449,6 +702,7 @@ function paintVerdict() {
 /** Shows the verdict part for the assessment on screen; for one that was not kept there is nothing to judge. */
 function showVerdict(current) {
   state.current = current;
+  paintBoxTools();
   $("vragen-oordeel").hidden = !current;
   $("notitie").closest(".veld").hidden = !current;
   $("deelrij").hidden = !current;
@@ -536,11 +790,12 @@ function when(row) {
 
 /** The verdict in a few words for the table. */
 function verdictText(verdict) {
-  if (!verdict || missing(verdict).length === VRAGEN.length) return "";
+  if (!verdict || !VRAGEN.some(([name]) => verdict[name])) return "";
   const parts = [];
   if (verdict.schadebeeld === "klopt") parts.push("schadebeeld klopt");
   if (verdict.schadebeeld === "klopt niet") parts.push(`was: ${verdict.juist_schadebeeld || "?"}`);
   if (verdict.ernst) parts.push(verdict.ernst === "klopt" ? "ernst klopt" : `ernst ${verdict.ernst}`);
+  if (verdict.plek) parts.push(`plek ${verdict.plek}`);
   if (verdict.nut) parts.push(`nut: ${verdict.nut}`);
   return parts.join(" · ");
 }
@@ -582,7 +837,7 @@ function renderLog() {
       line.append(cell);
     }
     const verdict = document.createElement("td");
-    const text = verdictText(row.oordeel);
+    const text = [verdictText(row.oordeel), row.plekken === null || row.plekken === undefined ? "" : "plek aangepast"].filter(Boolean).join(" · ");
     verdict.textContent = text || "nog geen oordeel";
     verdict.classList.toggle("is-leeg", !text);
     const note = document.createElement("td");
@@ -596,7 +851,7 @@ function renderLog() {
   if (shown.length === 0) {
     logState(`Nog geen beoordelingen bij ${PART_NAME[state.tab]}.`);
   } else {
-    const open = shown.filter((row) => missing(row.oordeel).length > 0).length;
+    const open = shown.filter((row) => missing(row.oordeel, row.markeringen > 0).length > 0).length;
     const count = shown.length === 1 ? "1 beoordeling" : `${shown.length} beoordelingen`;
     logState(open === 0 ? `${count}, alle met een oordeel.` : `${count}, waarvan ${open} nog zonder volledig oordeel.`, open ? "open" : "");
   }
@@ -713,8 +968,8 @@ async function openRow(id) {
     freeFetched();
     state.fetched = photos;
     show(null);
-    renderAnswer(record.antwoord, record.dijkpaal, photos);
-    showVerdict({ id: record.id, oordeel: record.oordeel, deel: record.deel });
+    renderAnswer(record.antwoord, record.dijkpaal, photos, record.plekken ?? null);
+    showVerdict({ id: record.id, oordeel: record.oordeel, deel: record.deel, markeringen: record.antwoord.beoordeling.markeringen?.length ?? 0 });
     $("uitlogboek").textContent = `Uit het logboek: de beoordeling van ${when(record)}${record.dijkpaal ? `, ${record.dijkpaal}` : ""}. Je oordeel kun je hieronder geven of aanpassen.`;
     $("uitlogboek").hidden = false;
   } catch (error) {
@@ -736,6 +991,9 @@ const CSV_COLUMNS = [
   ["oordeel_schadebeeld", (row) => row.oordeel?.schadebeeld],
   ["juist_schadebeeld", (row) => row.oordeel?.juist_schadebeeld],
   ["oordeel_ernst", (row) => row.oordeel?.ernst],
+  ["oordeel_plek", (row) => row.oordeel?.plek],
+  ["kaders_model", (row) => row.markeringen],
+  ["kaders_aangepast", (row) => row.plekken],
   ["nut", (row) => row.oordeel?.nut],
   ["notitie", (row) => row.oordeel?.notitie],
   ["model", (row) => row.model],
@@ -814,6 +1072,7 @@ function start() {
   });
 
   buildVerdict();
+  wireBoxes();
   $("code").addEventListener("change", () => {
     try {
       sessionStorage.setItem(CODE_KEY, $("code").value);

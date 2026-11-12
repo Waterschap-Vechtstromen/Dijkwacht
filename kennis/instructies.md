@@ -54,8 +54,17 @@ De coördinator is een vakman met weinig tijd. Schrijf kort en concreet, in de t
     van die foto: `links` en `boven` voor de linkerbovenhoek, `breedte` en `hoogte` voor de maat, alles van 0 tot
     100. Maak de rechthoek zo krap als kan om het schadebeeld zelf (de afscheuring, de wel met zandkrater, het gat,
     de boom), niet om de hele dijk. Zet bij `wat` in twee tot vier woorden wat er zit, zoals "verse afscheuring" of
-    "zandkrater". Hoogstens drie per foto. Markeer alleen wat je echt ziet. Geef een lege lijst bij geen schade,
-    bij een foto die niet te beoordelen is, of als de schade de hele foto beslaat.
+    "zandkrater". Hoogstens acht per foto.
+    - Losse plekken krijgen elk een eigen rechthoek: elke molshoop, elk gat, elke wel, elke scheur of groepje
+      scheuren dat bij elkaar ligt. Neem niet meerdere losse plekken samen in één ruime rechthoek, en sla geen
+      zichtbare plek over.
+    - Eén doorlopende plek (een scheur, een afschuiving, een vertrapte strook) krijgt één rechthoek. Knip hem
+      niet in stukken.
+    - Ligt de schade verspreid over een gebied en zijn er meer plekken dan acht (een grasmat vol droogtescheuren,
+      een talud vol graafgaten), zet dan één rechthoek om dat hele gebied, met bij `wat` bijvoorbeeld "gebied met
+      droogtescheuren". Kies dan niet een paar plekken uit.
+    - Markeer alleen wat je echt ziet. Geef een lege lijst bij geen schade, bij een foto die niet te beoordelen
+      is, of als de schade de hele foto beslaat.
 
 ## Schadebeelden die op elkaar lijken
 

@@ -8,7 +8,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeClient } from "../lib/beoordeling.js";
 import { handleAssess } from "../lib/handler.js";
-import { handleLog, handleMode, handlePart, handlePhoto, handleVerdict } from "../lib/logboek.js";
+import { handleLog, handleMarkings, handleMode, handlePart, handlePhoto, handleVerdict } from "../lib/logboek.js";
 import { archive, folderBucket } from "../lib/opslag.js";
 
 const root = fileURLToPath(new URL("../public/", import.meta.url));
@@ -27,6 +27,7 @@ const ROUTES = {
   "POST /api/oordeel": handleVerdict,
   "POST /api/stand": handleMode,
   "POST /api/deel": handlePart,
+  "POST /api/plekken": handleMarkings,
 };
 
 async function body(req) {

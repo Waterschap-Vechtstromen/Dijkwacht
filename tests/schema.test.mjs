@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ANSWER_SCHEMA, NOODMAATREGELEN, SCHADEBEELDEN, UITKOMSTEN, checkAnswer } from "../lib/schema.js";
+import { ANSWER_SCHEMA, NOODMAATREGELEN, SCHADEBEELDEN, UITKOMSTEN, checkAnswer, keepMarkings } from "../lib/schema.js";
 import { HANDBOEK } from "../lib/kennis.generated.js";
 import { fakeAnswer } from "../lib/nepmodel.js";
 
@@ -91,8 +91,13 @@ test("a marking that is empty or on a photo that does not exist is left out", ()
   assert.deepEqual(checkAnswer({ ...fakeAnswer(), markeringen: marks }, 2).answer.markeringen, []);
 });
 
-test("no more than three markings per photo are kept", () => {
-  const marks = [mark(), mark(), mark(), mark(), mark({ foto: 2 })];
+test("no more than eight markings per photo are kept", () => {
+  const marks = [...Array.from({ length: 10 }, () => mark()), mark({ foto: 2 })];
   const kept = checkAnswer({ ...fakeAnswer(), markeringen: marks }, 2).answer.markeringen;
-  assert.deepEqual(kept.map((item) => item.foto), [1, 1, 1, 2]);
+  assert.deepEqual(kept.map((item) => item.foto), [1, 1, 1, 1, 1, 1, 1, 1, 2]);
+});
+
+test("the limit per photo can be set, for the boxes a person draws", () => {
+  const marks = Array.from({ length: 15 }, () => mark());
+  assert.equal(keepMarkings(marks, 1, 12).length, 12);
 });

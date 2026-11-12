@@ -22,7 +22,12 @@ richten").
 4. De server bewaart de beoordeling met de foto's, de tekst van de melding, de versie van de kennisbasis
    (`kennis_versie`, een vingerafdruk van instructies en handboektekst) en het model.
 5. De coördinator geeft zijn oordeel, direct onder het schadebeeld: klopt het schadebeeld (zo nee: wat is het wel),
-   klopt de ernst (of is die te zwaar of te licht), en had hij er iets aan. Het logboek onderaan toont alle
+   klopt de ernst (of is die te zwaar of te licht), klopt de aangewezen plek, en had hij er iets aan. Met "Plek
+   aanpassen" onder de foto's kan hij de rode kaders verbeteren: verslepen, aan een hoek groter of kleiner trekken,
+   weghalen, en een nieuw kader tekenen door over de foto te slepen (muis of vinger). De kaders van het model
+   blijven apart bewaard (`antwoord.beoordeling.markeringen`), die van de coördinator staan in `plekken`; zo is
+   later te meten hoe goed het model aanwijst, en zijn de gecorrigeerde kaders lesmateriaal voor een eigen
+   beeldmodel. Het model zet hoogstens acht kaders per foto. Het logboek onderaan toont alle
    beoordelingen voor iedereen met de toegangscode; een regel opent de beoordeling opnieuw, met de foto's, zodat het
    oordeel ook later nog kan. Het logboek is als CSV te downloaden. Het is de opbrengst van de pilot: de foto's met
    het oordeel worden na de oefening een testset voor de proef.
@@ -158,7 +163,7 @@ Rol op de dag van de oefening na 12:00 niets meer uit.
 
 ```
 public/        het scherm (HTML, CSS, JavaScript; geen bouwstap)
-api/           de Vercel Functions: beoordeel, logboek, foto, oordeel (_opslag.js koppelt de Blob-opslag)
+api/           de Vercel Functions: beoordeel, logboek, foto, oordeel, plekken, stand, deel (_opslag.js koppelt de Blob-opslag)
 lib/           aanroep van Claude, vaste lijsten, toegangscode, nepmodel, opslag en logboek
 kennis/        instructies, handboektekst, formulieren
 scripts/       kennis uit de PDF halen, lokale server, proef

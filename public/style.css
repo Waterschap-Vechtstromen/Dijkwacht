@@ -217,6 +217,32 @@ textarea { resize: vertical; }
   background: var(--grave); color: var(--paper);
 }
 .plek__nr { position: absolute; top: -2px; left: -2px; }
+/* Adjusting the places. Only the chosen box shows a grip on each corner and a cross above its top edge. */
+.fotorij.is-rustig .plek { animation: none; }
+.fotorij.is-bewerken .fotokader { touch-action: none; cursor: crosshair; }
+.fotorij.is-bewerken img { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.fotorij.is-bewerken .plek { cursor: move; background: oklch(98% 0.01 90 / 0.1); }
+.fotorij.is-bewerken .plek.is-gekozen { background: oklch(98% 0.01 90 / 0.22); z-index: 1; }
+.plek:focus-visible { outline: 2px solid var(--water); outline-offset: 3px; }
+.plek.is-nieuw { border-style: dashed; animation: none; }
+/* The grips are 26px to press, with a small square to see. */
+.plek__greep { position: absolute; width: 1.625rem; height: 1.625rem; display: grid; place-items: center; touch-action: none; }
+.plek__greep::after { content: ""; width: 0.7rem; height: 0.7rem; background: var(--sheet); border: 2px solid var(--grave); }
+.plek__greep[data-hoek="nw"] { top: calc(-0.8125rem - 1px); left: calc(-0.8125rem - 1px); cursor: nwse-resize; }
+.plek__greep[data-hoek="ne"] { top: calc(-0.8125rem - 1px); right: calc(-0.8125rem - 1px); cursor: nesw-resize; }
+.plek__greep[data-hoek="sw"] { bottom: calc(-0.8125rem - 1px); left: calc(-0.8125rem - 1px); cursor: nesw-resize; }
+.plek__greep[data-hoek="se"] { bottom: calc(-0.8125rem - 1px); right: calc(-0.8125rem - 1px); cursor: nwse-resize; }
+.plek__weg {
+  /* Wholly above the box, so the box itself can be grabbed anywhere. */
+  position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0;
+  display: grid; place-items: center; width: 1.625rem; height: 1.625rem; padding: 0;
+  background: var(--ink); color: var(--paper); border: 0; border-radius: 3px; cursor: pointer;
+}
+.plek__weg svg { display: block; width: 0.7rem; height: 0.7rem; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.plekknoppen { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.plekknoppen:not(:has(button:not([hidden]))) { display: none; }
+.knop--vol { background: var(--ink); color: var(--paper); }
+
 /* The legend: one place per line, badge and words on one centre line, the explanation small underneath. */
 .bladfotos__onder { display: grid; gap: 0.4rem; justify-items: start; }
 .plekken { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; counter-reset: plek; }

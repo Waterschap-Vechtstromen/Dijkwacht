@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleAssess } from "../lib/handler.js";
-import { handleLog, handleMode, handlePart, handlePhoto, handleVerdict } from "../lib/logboek.js";
+import { handleLog, handleMarkings, handleMode, handlePart, handlePhoto, handleVerdict } from "../lib/logboek.js";
 import { fakeAnswer } from "../lib/nepmodel.js";
 import { archive, blobBucket, memoryBucket } from "../lib/opslag.js";
 import { KENNIS_VERSIE } from "../lib/prompt.js";
@@ -252,6 +252,21 @@ test("a verdict can be given in parts and changed later", async () => {
   assert.equal(verdict.notitie, "zand gemist");
 });
 
+test("the verdict also says whether the place pointed out on the photo is right", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  assert.equal((await handleVerdict(post("/api/oordeel", { code: CODE, id, oordeel: { plek: "deels" } }), deps)).status, 200);
+  assert.equal((await store.readRecord(id)).oordeel.plek, "deels");
+  assert.equal((await handleVerdict(post("/api/oordeel", { code: CODE, id, oordeel: { plek: "ongeveer" } }), deps)).status, 400);
+});
+
+test("the log says how many places the model pointed out, so the screen knows whether to ask about them", async () => {
+  const { deps } = setup();
+  await assessOnce(deps);
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.equal(log.beoordelingen[0].markeringen, fakeAnswer().markeringen.length);
+});
+
 test("a verdict outside the fixed choices gives 400 and changes nothing", async () => {
   const { store, deps } = setup();
   const { id } = await assessOnce(deps);
@@ -269,11 +284,81 @@ test("a verdict needs the access code and an existing assessment", async () => {
   assert.equal((await handleVerdict(post("/api/oordeel", { code: CODE, id: "00000000-0000-4000-8000-000000000000", oordeel: { nut: "ja" } }), deps)).status, 404);
 });
 
+// ---------- The places on the photo, corrected by a person ----------
+
+const place = (change = {}) => ({ foto: 1, links: 10, boven: 20, breedte: 30, hoogte: 40, wat: "zandkrater", ...change });
+const setPlaces = (deps, id, plekken, code = CODE) => handleMarkings(post("/api/plekken", { code, id, plekken }), deps);
+
+test("corrected places are kept next to what the model pointed out, which stays as it was", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  const response = await setPlaces(deps, id, [place(), place({ foto: 2, wat: "  toegevoegd " })]);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).plekken, [place(), place({ foto: 2, wat: "toegevoegd" })]);
+
+  const record = await store.readRecord(id);
+  assert.deepEqual(record.plekken, [place(), place({ foto: 2, wat: "toegevoegd" })]);
+  assert.equal(typeof record.plekken_tijd, "string");
+  assert.deepEqual(record.antwoord.beoordeling.markeringen, fakeAnswer().markeringen);
+
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.equal(log.beoordelingen[0].plekken, 2);
+  const whole = await (await handleLog(get(`/api/logboek?id=${id}`), deps)).json();
+  assert.equal(whole.plekken.length, 2);
+});
+
+test("an assessment nobody corrected has no places of its own", async () => {
+  const { deps } = setup();
+  await assessOnce(deps);
+  const log = await (await handleLog(get("/api/logboek"), deps)).json();
+  assert.equal(log.beoordelingen[0].plekken, null);
+});
+
+test("corrected places are cut off at the edge, dropped on a photo that is not there, and at most twelve per photo", async () => {
+  const { deps } = setup();
+  const { id } = await assessOnce(deps); // two photos
+  const many = Array.from({ length: 14 }, () => place());
+  const body = await (await setPlaces(deps, id, [place({ links: 90, breedte: 30 }), place({ foto: 3 }), ...many])).json();
+  assert.equal(body.plekken[0].breedte, 10);
+  assert.equal(body.plekken.length, 12);
+  assert.ok(body.plekken.every((item) => item.foto === 1));
+});
+
+test("removing every box is kept as such: the person says there is nothing to point out", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  assert.equal((await setPlaces(deps, id, [])).status, 200);
+  assert.deepEqual((await store.readRecord(id)).plekken, []);
+});
+
+test("back to the model: the corrected places go", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  await setPlaces(deps, id, [place()]);
+  assert.equal((await setPlaces(deps, id, null)).status, 200);
+  assert.equal((await store.readRecord(id)).plekken, null);
+});
+
+test("places that are no list of boxes give 400 and change nothing", async () => {
+  const { store, deps } = setup();
+  const { id } = await assessOnce(deps);
+  const wrong = ["ja", [place({ links: "10" })], [place({ wat: "x".repeat(61) })], [{ foto: 1 }], Array.from({ length: 37 }, () => place())];
+  for (const plekken of wrong) assert.equal((await setPlaces(deps, id, plekken)).status, 400, JSON.stringify(plekken).slice(0, 40));
+  assert.equal((await store.readRecord(id)).plekken, undefined);
+});
+
+test("correcting places needs the access code and an existing assessment", async () => {
+  const { deps } = setup();
+  const { id } = await assessOnce(deps);
+  assert.equal((await setPlaces(deps, id, [place()], "fout")).status, 401);
+  assert.equal((await setPlaces(deps, "00000000-0000-4000-8000-000000000000", [place()])).status, 404);
+});
+
 test("the screen offers the same choices for the verdict as the server accepts", async () => {
   const { KEUZES } = await import("../public/lijsten.js");
   const { VERDICT } = await import("../lib/logboek.js");
   assert.deepEqual(KEUZES.juist_schadebeeld, VERDICT.juist_schadebeeld.filter(Boolean));
-  for (const name of ["schadebeeld", "ernst", "nut"]) assert.deepEqual(KEUZES[name].map(([value]) => value), VERDICT[name], name);
+  for (const name of ["schadebeeld", "ernst", "plek", "nut"]) assert.deepEqual(KEUZES[name].map(([value]) => value), VERDICT[name], name);
 });
 
 // ---------- Vercel Blob ----------
