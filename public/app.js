@@ -109,8 +109,9 @@ function renderPhotos() {
       image.alt = `Foto ${index + 1}`;
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "Weg";
-      remove.setAttribute("aria-label", `Foto ${index + 1} weghalen`);
+      remove.textContent = "×";
+      remove.title = "Foto verwijderen";
+      remove.setAttribute("aria-label", `Foto ${index + 1} verwijderen`);
       remove.addEventListener("click", () => {
         URL.revokeObjectURL(photo.url);
         state.photos = state.photos.filter((other) => other.id !== photo.id);
