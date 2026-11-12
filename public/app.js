@@ -583,9 +583,23 @@ function renderLog() {
 }
 
 /** Fetches the log from the server. Without a code, or when the store is not set up, it says so. */
+/** Says whether the log shows the trials before the exercise or the exercise itself (DIJKWACHT_OEFENING_START). */
+function showPart({ deel, vanaf }) {
+  const line = $("logdeel");
+  line.hidden = !vanaf;
+  if (!vanaf) return;
+  const start = new Date(vanaf).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  line.dataset.deel = deel;
+  line.textContent =
+    deel === "proef"
+      ? `Dit zijn proefbeoordelingen. Op ${start} begint het logboek van de oefening leeg; de proeven blijven bewaard, maar staan er dan niet meer in.`
+      : `Logboek van de oefening, vanaf ${start}.`;
+}
+
 async function loadLog() {
   try {
     const body = await (await getWithCode("/api/logboek")).json();
+    showPart(body);
     state.log = body.beoordelingen;
     if (state.log.length === 0) logState("Nog geen beoordelingen.");
     renderLog();

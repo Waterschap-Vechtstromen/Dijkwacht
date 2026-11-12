@@ -120,6 +120,48 @@ test("the log lists every assessment, newest first, as a summary without photos 
   assert.equal(row.melding, undefined);
 });
 
+/** Moves the time of a kept assessment, as if it was made then. */
+async function madeAt(store, id, time) {
+  const record = await store.readRecord(id);
+  await store.saveRecord({ ...record, tijd: time });
+}
+
+test("before the start of the exercise the log shows every assessment and says they are trials", async () => {
+  const { store, deps } = setup();
+  const trial = await assessOnce(deps);
+  await madeAt(store, trial.id, "2026-11-13T10:00:00.000Z");
+  const env = { ...deps.env, DIJKWACHT_OEFENING_START: "2026-11-13T18:00+01:00" };
+  const now = () => Date.parse("2026-11-13T12:00:00Z");
+  const body = await (await handleLog(get("/api/logboek"), { ...deps, env, now })).json();
+  assert.equal(body.deel, "proef");
+  assert.equal(body.vanaf, "2026-11-13T17:00:00.000Z");
+  assert.deepEqual(body.beoordelingen.map((row) => row.id), [trial.id]);
+});
+
+test("from the start of the exercise the log shows only the assessments made since", async () => {
+  const { store, deps } = setup();
+  const trial = await assessOnce(deps);
+  const real = await assessOnce(deps);
+  await madeAt(store, trial.id, "2026-11-13T16:59:00.000Z");
+  await madeAt(store, real.id, "2026-11-13T17:30:00.000Z");
+  const env = { ...deps.env, DIJKWACHT_OEFENING_START: "2026-11-13T18:00" }; // no offset: Dutch winter time
+  const now = () => Date.parse("2026-11-13T18:00:00Z");
+  const body = await (await handleLog(get("/api/logboek"), { ...deps, env, now })).json();
+  assert.equal(body.deel, "oefening");
+  assert.deepEqual(body.beoordelingen.map((row) => row.id), [real.id]);
+});
+
+test("without a start, or with one that is no time, the log shows everything", async () => {
+  const { deps } = setup();
+  await assessOnce(deps);
+  for (const start of [undefined, "vrijdagavond"]) {
+    const env = { ...deps.env, DIJKWACHT_OEFENING_START: start };
+    const body = await (await handleLog(get("/api/logboek"), { ...deps, env })).json();
+    assert.equal(body.deel, "alles");
+    assert.equal(body.beoordelingen.length, 1);
+  }
+});
+
 test("one assessment comes back whole, with the number of photos but not the photos themselves", async () => {
   const { deps } = setup();
   const { id } = await assessOnce(deps);

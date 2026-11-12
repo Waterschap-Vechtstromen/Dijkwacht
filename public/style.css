@@ -400,6 +400,8 @@ td:nth-child(1), td:nth-child(5) { white-space: nowrap; font-variant-numeric: ta
 }
 .uitlogboek { margin: 0; padding: 0.5rem 0.8rem; background: var(--water-soft); font-weight: 600; }
 td.is-leeg { color: oklch(45% 0.11 68); font-weight: 600; }
+.logdeel { margin: 0; padding: 0.45rem 0.8rem; font-size: 0.92rem; background: var(--water-soft); justify-self: start; }
+.logdeel[data-deel="proef"] { background: var(--serious-soft); }
 .logstand { margin: 0; font-size: 0.92rem; font-weight: 600; }
 .logstand:empty { display: none; }
 .logstand[data-soort="open"] { color: oklch(45% 0.11 68); }

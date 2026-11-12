@@ -18,3 +18,5 @@ __pycache__/
 
 # Het logboek van de lokale server (npm run dev): foto's en meldingen
 .lokaal-logboek/
+.vercel
+.env*

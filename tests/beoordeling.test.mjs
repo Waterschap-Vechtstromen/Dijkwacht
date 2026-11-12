@@ -65,6 +65,12 @@ test("the report of the dike watch is passed as data, between tags, with the dik
   assert.match(text, /<dijkpaal>DP 12<\/dijkpaal>/);
 });
 
+test("the handbook stays in the cache for an hour, so a quiet spell in the exercise does not write it again", async () => {
+  const client = fakeClient(message());
+  await assess(client, { photos: [PHOTO], report: "", pole: "" });
+  assert.deepEqual(client.calls[0].params.system.at(-1).cache_control, { type: "ephemeral", ttl: "1h" });
+});
+
 test("the request asks Claude Opus 5.5 for JSON in the answer schema, with the handbook cached", async () => {
   const client = fakeClient(message());
   await assess(client, { photos: [PHOTO], report: "", pole: "" });
@@ -73,7 +79,7 @@ test("the request asks Claude Opus 5.5 for JSON in the answer schema, with the h
   assert.equal(params.output_config.format.type, "json_schema");
   assert.equal(params.output_config.effort, "medium");
   assert.equal(params.fallbacks, "default");
-  assert.deepEqual(params.system.at(-1).cache_control, { type: "ephemeral" });
+  assert.equal(params.system.at(-1).cache_control.type, "ephemeral");
   assert.match(params.system.at(-1).text, /### Wel en zandmeevoerende wel/);
   assert.equal(options.maxRetries, 0);
 });
@@ -122,6 +128,6 @@ test("with a server-side fallback the tokens of all attempts are counted", async
 });
 
 test("the cost follows the prices of Claude Opus 5.5 per million tokens", () => {
-  // 1M in at $4, 1M out at $20, 1M read from the cache at $0.20, 1M written to the cache at $5.
-  assert.equal(costUsd({ input: 1e6, output: 1e6, cacheRead: 1e6, cacheWrite: 1e6 }), 29.2);
+  // 1M in at $4, 1M out at $20, 1M read from the cache at $0.20, 1M written to the 1-hour cache at $8 (2x input).
+  assert.equal(costUsd({ input: 1e6, output: 1e6, cacheRead: 1e6, cacheWrite: 1e6 }), 32.2);
 });

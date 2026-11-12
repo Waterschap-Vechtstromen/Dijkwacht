@@ -110,6 +110,10 @@ een telefoon laat meer zien.
    | --- | --- |
    | `DIJKWACHT_TOEGANGSCODE` | de gedeelde code voor de dijkpost; kies er een van minstens 16 tekens |
    | `DIJKWACHT_ANTHROPIC_KEY` | de sleutel uit stap 1 |
+   | `DIJKWACHT_OEFENING_START` | de starttijd van de oefening, bijvoorbeeld `2026-11-13T18:00` (Nederlandse tijd); niet gevoelig |
+
+   Vóór de starttijd toont het logboek alles en meldt het dat het proefbeoordelingen zijn. Vanaf de starttijd toont
+   het alleen wat sindsdien is beoordeeld: de oefening begint met een leeg logboek. De proeven blijven bewaard.
 
    **Opslag voor het logboek.** In het project: Storage → Create Storage → **Blob** → Continue. Kies bij de toegang
    **Private** (dat is achteraf niet te wijzigen) en als regio **Frankfurt (fra1)**, waar ook de functies draaien
@@ -129,7 +133,10 @@ Rol op de dag van de oefening na 12:00 niets meer uit.
 
 ## Kosten en gegevens
 
-- Naar schatting 5 tot 20 dollarcent per beoordeling. De app toont het bedrag onder elke beoordeling.
+- Gemeten op 12 november: ongeveer 5 dollarcent per beoordeling, en ongeveer 25 dollarcent voor de eerste na een
+  stilte van meer dan een uur. Dan wordt het handboek opnieuw in de cache gezet; die blijft een uur staan
+  (`lib/prompt.js`) en elke beoordeling begint het uur opnieuw. Een foto van een telefoon kost ongeveer een halve
+  cent meer dan een kleine handboekfoto. De app toont het bedrag onder elke beoordeling.
 - De foto's en de tekst van de melding gaan naar de API van Anthropic. Die verwerking blijft niet binnen de EU.
   Op foto's kunnen mensen, kentekens en woningen
   staan. Het scherm vraagt geen foto's te gebruiken waarop mensen herkenbaar zijn of kentekens en huisnummers te
